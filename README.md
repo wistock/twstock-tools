@@ -1,6 +1,40 @@
-# 台股小工具
+# 台股小工具：Wistock MCP 應用範例
 
-免費開源、自己電腦上跑的台股小工具，加上一套共用元件，做新工具不必重寫登入與基礎建設。目前的資料來源是 [Wistock MCP](https://chat.wistock.ai/mcp) 與證交所盤中報價。
+**做台股工具，最難的從來不是畫面，是資料。**
+券商分點、大戶持股、本益比河流、月營收年增、量化選股……這些資料散在好幾個網站，要自己爬、自己清洗、自己算。
+[Wistock MCP](https://chat.wistock.ai/mcp) 把它們每天整理好、算成分數與訊號，並寫好讓 AI 看得懂的工具說明：**你的 AI 或你的程式，接上一個網址就能用。**
+
+這個 repo 是一組**開源範例**，示範這個資料源可以做出什麼。重點不是要你用我們的工具，而是**看完之後，做出你自己的。**
+
+![demo](apps/market-barometer/demo/demo.gif)
+
+🎬 [看 25 秒示範影片（有配樂）](apps/market-barometer/demo/demo.mp4)：真實操作錄影，畫面上是當天的真實資料；每一幕下方標出這張圖用的是哪一支 MCP 工具。
+
+## Wistock MCP 有什麼資料
+
+| 想知道 | 工具 | 拿到什麼 |
+|---|---|---|
+| 這檔體質好不好 | `stock_health` | 健檢總分，基本面／技術面／籌碼面逐項符不符合，加上總評 |
+| 某一面怎麼看 | `stock_angle` | 選一個面向（籌碼、獲利成長、技術、估值、體質），回傳重點、依據的數字（帶日期）與整組圖表資料 |
+| 誰在買、誰在賣 | `stock_angle`（籌碼）、`stock_table` | 大戶與散戶持股變化、三大法人、**券商分點買賣超、隔日沖** |
+| 貴不貴 | `stock_angle`（估值） | 本益比河流：現價落在這檔自己歷史區間的哪一段 |
+| 業績有沒有在成長 | `stock_angle`（獲利成長）、`stock_financials` | 月營收與年增率、EPS、財報三表 |
+| 幫我選股 | `list_strategies`、`run_strategy`、`run_strategies` | **現成的量化選股策略**（籌碼、財報、價量、估值），可加條件、可取多策略交集 |
+| 全市場排名 | `rank_stocks` | 依任一欄排序，例如成交量、漲幅、外資買超 |
+| 族群與 ETF | `industry_info`、`etf_list`、`etf_profile` | 類股、產業、概念股的成分與強弱；ETF 介紹、配息與技術讀數 |
+| 走勢與價格 | `stock_kline`、`stock_chart`、`stock_price_history`、`stock_snapshot` | K 線加技術指標、單一指標線圖、歷史日 K、當日數字 |
+| 我的自選股 | `list_watchlist`、`add_to_watchlist`、`remove_from_watchlist` | 和 Wistock 網站同一份，讀寫同步 |
+
+- **AI 直接會用**：每支工具的說明都是寫給 AI 看的，包括什麼時候用、參數怎麼填、不要跟哪一支搞混。接上之後，用中文問就會自己挑工具。
+- **一次登入**：標準 OAuth，用你自己的 Wistock 帳號授權，不必申請金鑰。
+- **使用權限**：依 Wistock 會員級別開放；工具清單與內容以實際連線看到的為準。沒有權限時，加入 [Wistock 官方 LINE `@wistock`](https://line.me/R/ti/p/%40wistock) 申請。
+- **資料時間**：盤後資料，每天收盤後更新；**不含盤中即時報價**。
+
+## 三種用法，挑一種開始
+
+1. **最快：直接在 AI 裡用**。在支援遠端 MCP 的 AI 工具（例如 Claude 的連接器）加入 `https://chat.wistock.ai/mcp`，登入後直接問：「幫我健檢台積電」「最近外資在買哪個類股」「找出籌碼集中又被低估的股票」。
+2. **寫程式：用共用元件 `@stocktools/kit`**。登入、呼叫工具、權限引導都寫好了，`npm run new-app -- my-tool` 一行就有一個能登入、能查健檢的最小網頁，見下方〈做一個新工具〉。
+3. **先看成品：跑台股晴雨表**。照下方〈直接用〉三步裝好，打開就是你自選股的每日健檢、籌碼、估值、選股儀表板。
 
 ## 直接用
 
@@ -35,9 +69,10 @@
 
 ## 範例清單
 
-| 範例 | 位置 | 說明 |
-|---|---|---|
-| 台股晴雨表 | [`apps/market-barometer`](apps/market-barometer/README.zh-TW.md) | 自選股健檢、籌碼、估值、營收、複合選股、盤中戰情室 |
+| 範例 | 位置 | 用到的 Wistock MCP 工具 | 說明 |
+|---|---|---|---|
+| 台股晴雨表 | [`apps/market-barometer`](apps/market-barometer/README.zh-TW.md) | `list_watchlist`、`stock_health`、`stock_angle`、`list_strategies`、`run_strategy` | 自選股健檢、籌碼、估值、營收、複合選股；另可選用證交所盤中報價做盤中戰情室 |
+| 新工具範本 | [`templates/basic`](templates/basic) | `stock_health` | 能登入、能查個股健檢的最小網頁，複製一份就能改成你的工具 |
 
 ## 做一個新工具
 

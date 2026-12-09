@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Self-hosted Taiwan stock barometer: live market war room + stock check-up room (台股晴雨表), powered by the Wistock MCP",
+  "description": "Example app for the Wistock MCP data source: a self-hosted Taiwan stock barometer (台股晴雨表) built on its health scores, chip flows, valuation bands and quant screens",
   "scripts": {
     "start": "node server.mjs",
     "setup": "node setup.mjs",
@@ -14,7 +14,7 @@
     "autostart": "node scripts/autostart.mjs install",
     "autostart:remove": "node scripts/autostart.mjs remove",
     "build:artifact": "node scripts/inline-wow.mjs",
-    "demo": "node scripts/record-demo.mjs && node scripts/encode-demo.mjs",
+    "demo": "node scripts/record-demo.mjs",
     "release": "node ../../scripts/release.mjs",
     "test": "node --test",
     "test:ui": "node scripts/smoke.mjs"

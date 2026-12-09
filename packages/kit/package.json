@@ -7,7 +7,7 @@
   "description": "Wistock MCP 應用的共用元件：登入、呼叫工具、LLM、盤中報價、本機網頁伺服器、自動啟動、推播、測試替身",
   "exports": { ".": "./src/index.mjs", "./testing": "./src/testing.mjs", "./web/*": "./web/*" },
   "scripts": { "test": "node --test" },
-  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2", "zod": "^3.25.0 || ^4.0.0" },
+  "dependencies": { "@modelcontextprotocol/sdk": "^1.32.2", "zod": "^4.6.6" },
   "optionalDependencies": { "qrcode-terminal": "^0.12.0" },
   "engines": { "node": ">=20.11" }
 }

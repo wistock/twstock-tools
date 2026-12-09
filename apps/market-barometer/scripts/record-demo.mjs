@@ -1,45 +1,122 @@
-// 錄製示範影片（約 25 秒原速，輸出時加速到 20 秒內）：node scripts/record-demo.mjs（需 npm i playwright）
-// 使用範例資料；報價與 AI 解說皆為「模擬」，僅示範介面，非真實行情。
-import {chromium} from 'playwright';import {spawn} from 'node:child_process';import fs from 'node:fs';import {createRequire} from 'node:module';import {freePort} from '@stocktools/kit/testing';import {buildView,snapshot} from '@stocktools/kit';
-const PORT=await freePort(),BASE='http://127.0.0.1:'+PORT,srv=spawn(process.execPath,['server.mjs'],{stdio:'ignore',env:{...process.env,PORT:String(PORT)}});await new Promise(r=>setTimeout(r,1000));
-fs.mkdirSync('demo',{recursive:true});
-const b=await chromium.launch(),c=await b.newContext({colorScheme:'dark',viewport:{width:1100,height:760},recordVideo:{dir:'demo',size:{width:1100,height:760}}}),p=await c.newPage();
-await p.addInitScript(()=>{localStorage.pi=1000;localStorage.seen=1;addEventListener('DOMContentLoaded',()=>{const d=document.createElement('div');d.textContent='🎬 示範影片：範例資料＋模擬報價＋示範用解說文字，非真實行情';d.style.cssText='position:fixed;bottom:0;left:0;right:0;background:#000c;color:#fff;text-align:center;padding:6px;z-index:99;font:14px sans-serif';document.body.append(d)})});
-await p.clock.install({time:new Date('2026-12-07T00:59:57Z')});
-const T0=Date.now();let n=0,fail=false,aiAt=null;const B=[['2330',1000,990],['2454',1285,1290],['4160',52.5,52]];
-const IT={gauge:'示範：加權小漲，清單裡有 1 檔漲停、1 檔跌停，整體力道分歧。',race:'示範：漲停那檔領先，跌停那檔墊底，其餘小幅波動。',pos:'示範：多數股票在今日區間中段，漲停股貼在最右邊。',depth:'示範：買方排隊略多，但這只是掛單，隨時會變。',flow:'示範：主動買與主動賣差不多，方向還不明顯。',volume:'示範：成交量比平常熱，尤其是漲停的那一檔。',ecg:'示範：清單走勢分歧，強弱差距正在拉開。'};
-// 大盤區用虛構資料（畫面會標「示範資料」）
-const NOW=new Date('2026-12-07T10:00:00+08:00'),codes=[],stocks={},quotes={};for(let i=0;i<600;i++){const c=String(1100+i),g=i%12,ch=((i*37)%11)-5+(g-6)*.4;codes.push(c);stocks[c]={ind:String(21+g)};quotes[c]={price:+(100+ch*.6).toFixed(2),yclose:100,volume:50+i%90,limitUp:103,limitDown:97}}
-const snap=snapshot({day:'2026-12-07',at:NOW.getTime(),startedAt:0,scope:'all',codes,stocks,quotes,index:{tse_t00:{price:22120,yclose:22000,high:22160,low:21940,ts:NOW.getTime()},otc_o00:{price:271.2,yclose:272,high:273,low:270,ts:NOW.getTime()}},minute:60,curves:{'2026-12-04':{60:50000}}});
-const pts=Array.from({length:61},(_,i)=>({minute:i,tse:+(.55*i/60+.12*Math.sin(i/5)).toFixed(2),otc:+(-.3*i/60+.1*Math.cos(i/4)).toFixed(2),up:300+i,down:280-i}));
-await p.route('**/api/market',r=>r.fulfill({json:{scope:'all',...buildView(snap,pts,{now:NOW}),demo:true}}));
-// 自選股看盤走 /api/watch（已補好價的報價）；舊的 /api/quotes 轉送已移除
-const watchJson=rows=>({json:{at:Date.now(),series:{},rows:rows.map(x=>({...x,zs:x.z==='-'?'none':'live'}))}});
-await p.route('**/api/watch*',r=>{if(fail)return r.abort();if(Date.now()-T0<4300)return r.fulfill(watchJson(B.map(([c,z,y])=>({c,z:'-',y:String(y),t:'08:59:50'}))));n+=2;const s=n*10,t=`10:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
-const mk=(c,z0,y,k)=>{const m=z0*(1+0.004*Math.sin(n/2+k)+0.0007*n*(k%2?-1:1)),tk=z0<100?.05:.5,a=+(m+tk).toFixed(2),bb=+(m-tk).toFixed(2),z=n%3==0?a:n%3==1?bb:+m.toFixed(2);let zz=z,hh=+(m*1.006).toFixed(2);if(k==2&&n>=6){zz=+(y*1.1).toFixed(2);hh=zz}if(k==1&&n>=12)zz=+(y*.9).toFixed(2);
-return{c,z:String(zz),y:String(y),o:String(+(y*1.004).toFixed(2)),h:String(hh),l:String(k==1&&n>=12?zz:+(m*.994).toFixed(2)),u:String(+(y*1.1).toFixed(2)),w:String(+(y*.9).toFixed(2)),v:String(900*n*(k+1)),tv:String(10+(n*7*(k+1))%50),t,a:`${a}_${(a+tk).toFixed(2)}_`,b:`${bb}_${(bb-tk).toFixed(2)}_`,f:`${30+(n*13+k*20)%80}_40_`,g:`${40+(n*29+k*30)%90}_50_`}};
-r.fulfill(watchJson([...B.map(([c,z,y],k)=>mk(c,z,y,k)),{c:'t00',z:String(+(22000*(1+.003*Math.sin(n/3)+.0004*n)).toFixed(2)),y:'22000',t},{c:'o00',z:'272.4',y:'270.1',t}]))});
-await p.route('**/data/live-ai.json',r=>{if(n<4)return r.fulfill({status:404,body:''});aiAt??=Date.now()-4*60000;r.fulfill({json:{at:new Date(aiAt).toISOString(),items:IT}})});
-await p.route('**/api/settings',r=>r.fulfill({json:{mode:r.request().method()=='POST'?JSON.parse(r.request().postData()||'{}').mode||'default':'default'}}));
-await p.route('**/api/explain',async r=>{await new Promise(x=>setTimeout(x,900));aiAt=Date.now();r.fulfill({json:{ok:true}})});
+// 用「真的在跑的晴雨表」錄示範影片：不攔截任何 API，畫面上的數字都是當天的真實資料。
+// 用法：npm run demo [-- 網址，預設 http://127.0.0.1:8787]（需 npx playwright install chromium 與 ffmpeg；在執行晴雨表的電腦上錄，才不用帶 ?k= 金鑰）
+// 錄完會接著跑 encode-demo.mjs 產生 demo.mp4（有配樂）與 demo.gif
+// 想拍到盤中戰情室要在交易時段（09:00～13:30）錄，並在設定頁開啟「盤中即時報價」。
+// 每一幕下方的字幕標出這張圖用的是哪一支 Wistock MCP 工具。
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
-const rq=createRequire(import.meta.url);function qr(u){const Q=rq('qrcode-terminal/vendor/QRCode'),L=rq('qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel'),q=new Q(-1,L.M);q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 ${n+4} ${n+4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n+4}" height="${n+4}" fill="#fff"/><path d="${d}"/></svg>`}
-const J=o=>r=>r.fulfill({json:o});
-await p.route('**/api/status',J({session:'open',liveQuotes:true,fullMarket:true,guide:{url:'#'},access:null,llmLabel:'qwen2.5:14b',version:'1.0.0',login:true,connected:true,llm:'url',open:true,supervised:true,port:8787,priv:true,job:{running:false,step:'完成',error:null,done:new Date().toISOString()},data:{}}));
-await p.route('**/api/watchlist',J({items:[{code:'2330',name:'台積電'},{code:'2454',name:'聯發科(範例)'},{code:'4160',name:'訊聯基因(範例)'}]}));
-await p.route('**/api/config',J({kind:'url',cmd:'',baseUrl:'http://localhost:11434/v1',model:'qwen2.5:14b',hasKey:false,lan:true,envLLM:false}));
-await p.route('**/api/connect',J({open:true,urls:[{url:'http://192.168.1.20:8787/?k=demo',svg:qr('http://192.168.1.20:8787/?k=demo')}]}));
-await p.route('**/api/version',J({current:'1.0.0',latest:'1.0.0',url:'',repo:true,newer:false}));
-const w=ms=>p.waitForTimeout(ms),sc=t=>p.locator('.blk',{hasText:t}).first().scrollIntoViewIfNeeded();
-await p.goto(BASE+'/#live');await w(300);
-await p.waitForSelector('#live .big',{state:'attached',timeout:25000});await w(1500);await w(1300);                       // 倒數 → 開盤 → 戰情室（含漲停／跌停）
-await p.locator('#live .sw').click();await w(700);await p.locator('#live .sw').click();await w(900);   // 大開關：關 → 開
-await p.mouse.wheel(0,600);await w(650);await p.mouse.wheel(0,600);await w(650);
-await p.locator('#tab-review').click();await w(600);await p.locator('#uv').scrollIntoViewIfNeeded();for(const [x,y] of [[250,200],[480,150],[650,230]]){await p.mouse.move(x,y,{steps:10});await w(200)}
-await p.locator('.fc').first().scrollIntoViewIfNeeded();await p.locator('.fc').first().click();await w(900);   // 星空雷達＋翻卡
-await sc('大戶 vs 羊群');await w(1300);await sc('股價貴不貴');await w(1200);                                   // 有依據的圖
-await sc('業績階梯');await p.locator('[onclick^="zoomRev"]').first().click();await w(1800);await p.keyboard.press('Escape');  // 放大折線圖
-await sc('智能複合選股');await w(1700);                                                                      // 複合選股
-await p.goto(BASE+'/admin');await w(3000);                                                  // 網頁設定頁
-await c.close();await b.close();srv.kill();
-const f=fs.readdirSync('demo').find(x=>x.endsWith('.webm')&&x!='demo.webm');fs.renameSync('demo/'+f,'demo/demo.webm');console.log('demo/demo.webm');
+const BASE = (process.argv[2] || 'http://127.0.0.1:8787').replace(/\/$/, '');
+const OUT = process.env.DEMO_OUT || 'demo';
+fs.mkdirSync(OUT, { recursive: true });
+for (const f of fs.readdirSync(OUT)) if (f.endsWith('.webm')) fs.rmSync(`${OUT}/${f}`);
+
+const W = 1200, H = 760;
+const b = await chromium.launch();
+const c = await b.newContext({ colorScheme: 'dark', viewport: { width: W, height: H }, recordVideo: { dir: OUT, size: { width: W, height: H } } });
+const p = await c.newPage();
+const T0 = Date.now(), cues = []; // 轉場時間點（秒），給配樂對拍用
+const cue = (kind) => cues.push({ t: (Date.now() - T0) / 1000, kind });
+const errors = [];
+p.on('pageerror', (e) => errors.push(e.message));
+
+await p.addInitScript(() => {
+  localStorage.seen = 1; // 不跳新手導覽
+  addEventListener('DOMContentLoaded', () => {
+    const st = document.createElement('style');
+    // 錄影用：隱藏開發用的「資料來源站台」標籤；加上字幕條與片頭片尾卡
+    st.textContent = `#testTag{display:none!important}
+#demoCap{position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:12px 18px 14px;background:linear-gradient(transparent,#000d 30%);color:#fff;font:600 19px/1.45 system-ui,"Noto Sans TC",sans-serif;text-align:center;transition:opacity .3s;pointer-events:none}
+#demoCap small{display:block;font:500 14px/1.4 ui-monospace,Menlo,monospace;color:#ffd75e;margin-top:3px}
+#demoCard{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#1b2a4a,#070b14 70%);color:#fff;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center;transition:opacity .5s}
+#demoCard h1{font-size:46px;margin:0}#demoCard p{font-size:21px;margin:0;color:#c9d4ea;max-width:900px;line-height:1.6}#demoCard code{color:#ffd75e;font-size:22px}`;
+    document.head.append(st);
+  });
+});
+
+const wait = (ms) => p.waitForTimeout(ms);
+async function cap(text, tool) {
+  cue('cap');
+  await p.evaluate(([t, s]) => {
+    let d = document.getElementById('demoCap');
+    if (!d) { d = document.createElement('div'); d.id = 'demoCap'; document.body.append(d); }
+    d.innerHTML = '';
+    d.append(t);
+    if (s) { const m = document.createElement('small'); m.textContent = s; d.append(m); }
+    d.style.opacity = 1;
+  }, [text, tool || '']);
+}
+async function card(title, lines, ms) {
+  cue('card');
+  await p.evaluate(([t, ls]) => {
+    const d = document.createElement('div'); d.id = 'demoCard';
+    const h = document.createElement('h1'); h.textContent = t; d.append(h);
+    for (const l of ls) { const e = document.createElement(l.startsWith('`') ? 'code' : 'p'); e.textContent = l.replace(/`/g, ''); d.append(e); }
+    document.body.append(d);
+  }, [title, lines]);
+  await wait(ms);
+  await p.evaluate(() => { const d = document.getElementById('demoCard'); d.style.opacity = 0; setTimeout(() => d.remove(), 500); });
+  await wait(500);
+}
+const block = (t) => p.locator('.blk h2', { hasText: t }).first(); // 用圖的標題定位
+// 把該區塊的頂端捲到分頁列下方（頁首的分頁列會固定在上方，約 110px）
+async function show(t, dy = 0) {
+  await block(t).evaluate((el, off) => {
+    // 頁面是 body 在捲動（不是 window），直接算位置捲過去，不用平滑捲動
+    const sc = [document.body, document.scrollingElement].find((e) => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY !== 'visible') || document.scrollingElement;
+    sc.scrollTo({ top: el.getBoundingClientRect().top + sc.scrollTop + off, behavior: 'instant' });
+  }, -110 + dy);
+  await wait(400);
+}
+
+const live = (await (await fetch(BASE + '/api/status')).json());
+const session = live.session; // 'open' 盤中、其他為盤前盤後
+await p.goto(BASE + '/#review');
+await p.waitForSelector('.fc', { timeout: 30000 });
+await wait(500);
+
+await card('台股晴雨表', ['用 Wistock MCP 做出來的開源範例', '你的自選股 × Wistock 的健檢、籌碼、估值、選股資料', '`chat.wistock.ai/mcp`'], 1900);
+
+await cap('每天開盤前 1 分鐘：讀你的 Wistock 自選股，逐檔健檢後給出「市場天氣」', 'list_watchlist → stock_health（總分＋基本面／技術面／籌碼面）');
+await wait(1800);
+await p.locator('#uv').scrollIntoViewIfNeeded(); await wait(300);
+await cap('健檢三面向分數直接換算成「機會／風險」星圖', 'stock_health');
+const box = await p.locator('#uv').boundingBox();
+await p.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.45, { steps: 6 }); await wait(1300);
+
+await show('羊群');
+await cap('大戶 vs 散戶持股：誰在進、誰在出，一支工具整理好', 'stock_angle(facet="籌碼")');
+await wait(2100);
+await show('股價貴不貴');
+await cap('本益比河流：現價落在自己歷史區間的哪一段', 'stock_angle(facet="估值")');
+await wait(1900);
+await show('業績熱力圖');
+await cap('月營收年增熱力圖：哪幾檔業績正在加速', 'stock_angle(facet="獲利成長")');
+await wait(1600);
+
+await p.evaluate(() => { document.body.scrollTo({ top: 0, behavior: 'instant' }); scrollTo(0, 0); });
+await p.locator('#sub-b-picks').click(); await wait(500);
+await cap('智能選股：同時跑多支 Wistock 量化策略，取交集、扣掉警示，再逐檔健檢', 'list_strategies → run_strategy ×N → stock_health');
+await wait(500); await show('智能複合選股'); await wait(1100);
+
+await p.evaluate(() => { document.body.scrollTo({ top: 0, behavior: 'instant' }); scrollTo(0, 0); });
+await p.locator('#tab-live').click(); await wait(500);
+if (session === 'open') {
+  await cap('盤中戰情室（選用）：你的電腦直接向證交所查即時報價，預設關閉、自己開啟', '證交所 基本市況報導（非 Wistock MCP）');
+  await wait(1500); await p.mouse.wheel(0, 650); await wait(1600);
+} else {
+  await cap('盤中戰情室（選用）：開盤時段顯示證交所即時報價，預設關閉、自己開啟', '證交所 基本市況報導（非 Wistock MCP）');
+  await wait(2200);
+}
+
+await card('拿這份範例，做你自己的台股工具', ['同一組 Wistock MCP 工具也能直接接 Claude、ChatGPT 或你自己的程式', '程式 MIT 開源；資料依你的 Wistock 帳號使用', '`github.com/wistock/twstock-tools`'], 2500);
+
+await c.close(); await b.close();
+const f = fs.readdirSync(OUT).find((x) => x.endsWith('.webm'));
+fs.renameSync(`${OUT}/${f}`, `${OUT}/demo.webm`);
+fs.writeFileSync(`${OUT}/cues.json`, JSON.stringify(cues));
+console.log(`${OUT}/demo.webm`, '盤中：', session === 'open', '頁面錯誤：', errors.length ? errors : 0);
+if (errors.length) { process.exitCode = 1; } else {
+  execFileSync(process.execPath, [new URL('./encode-demo.mjs', import.meta.url).pathname], { stdio: 'inherit', env: { ...process.env, DEMO_OUT: OUT } });
+}

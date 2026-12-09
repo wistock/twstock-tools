@@ -6,7 +6,19 @@
 
 ![demo](demo/demo.gif)
 
-🎬 [Watch the 20-second demo](demo/demo.mp4) *(sample data + simulated quotes, not real market data)*
+🎬 [Watch the 25-second demo, with music](demo/demo.mp4) — a real screen recording on real data; the caption under each scene names the Wistock MCP tool behind that chart.
+
+## The point: the data source
+This app is an **example**, not a product pitch. The hard part of any Taiwan-stock tool is the data — broker-branch flows, big-holder vs. retail holdings, P/E bands, monthly revenue growth, ready-made quant screens. The [Wistock MCP](https://chat.wistock.ai/mcp) serves all of that, cleaned and scored daily, with tool descriptions written for AI agents. This dashboard only uses five of its tools:
+
+| Tool | Used for |
+|---|---|
+| `list_watchlist` | your Wistock watchlist (same list as the website) |
+| `stock_health` | health score + fundamentals / technicals / chips checklist → weather, star map, cards |
+| `stock_angle` (`籌碼`, `估值`, `獲利成長`) | big-holder vs. retail chart, P/E river, revenue heatmap |
+| `list_strategies` + `run_strategy` | the composite screener (many Wistock strategies, intersected, minus warning signals) |
+
+The MCP has many more (rankings, industries, ETFs, broker branches, financial statements, K-lines…). See the [repo README](../../README.md) for the full list and three ways to start — including just adding `https://chat.wistock.ai/mcp` to your AI assistant.
 
 ## Why
 Most dashboards throw numbers at you. This one **says where each number comes from and what it means**: every chart has a "how to read this" panel, a short AI/auto commentary, and its data source. Your watchlist, your OAuth login, your LLM — nothing leaves your machine except calls to Wistock and TWSE.

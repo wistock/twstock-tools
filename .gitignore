@@ -7,3 +7,7 @@ apps/*/data/*
 !apps/*/data/*.sample.jsonl
 
 .test-*/
+
+# 示範影片的錄影原檔（成品是 demo.mp4、demo.gif）
+apps/*/demo/*.webm
+apps/*/demo/cues.json

@@ -13,7 +13,9 @@
 ## 授權與資料
 程式 MIT 免費使用；資料（Wistock MCP、證交所盤中報價）僅供個人使用，不得轉散布或商用。
 
-🎬 [看 20 秒示範影片](demo/demo.mp4)（範例資料＋模擬報價＋示範用解說文字，非真實行情）
+🎬 [看 25 秒示範影片（有配樂）](demo/demo.mp4)：真實操作錄影、當天的真實資料；每一幕下方標出這張圖用的是哪一支 Wistock MCP 工具。
+
+> 這是一個**範例**：重點是示範 [Wistock MCP](https://chat.wistock.ai/mcp) 這個資料源能做出什麼。它一共有二十多支工具（排行、類股、ETF、券商分點、財報、K 線……），晴雨表只用了其中 5 支（`list_watchlist`、`stock_health`、`stock_angle`、`list_strategies`、`run_strategy`）。完整清單與三種開始方式見 [專案首頁](../../README.md)。
 
 散戶每日盤前工作儀表板：自選股健檢（圈圈圖）、機會/風險地圖、策略選股（附原因）、證交所盤中即時報價。資料來源**只綁定** [Wistock MCP](https://chat.wistock.ai/mcp)。
 
@@ -86,11 +88,6 @@
 ```
 流程是「MCP 取資料 → 寫 today.json → 儀表板自動顯示」。想變成每天必開：加上開盤前推播（Telegram/LINE）、收盤後復盤、異動警報，都是同一個 MCP 的不同組合（見下方 recipes 構想）。
 
-## 分享/成長建議（未經驗證，需自行評估）
-- README 首屏放 GIF 與一行安裝
-- 加 topics：`mcp` `taiwan-stock` `claude-code` `gemini-cli`；MIT 授權
-- 新增 `recipes/`：復盤日報、除權息提醒、籌碼異動警報、週報 —— 讓大家 fork 出自己的工作流，這才是 MCP 被持續呼叫的來源
-
 ## 目錄結構
 ```
 dashboard/   儀表板（單一 HTML）      data/      today.json（你的）/ today.sample.json（範例）
@@ -116,7 +113,7 @@ test/        整合與單元測試（node --test 自動找）  scripts/smoke.mjs
 - 首次開啟有 3 步新手導覽（可隨時按「新手導覽」重看）；「大字」模式；「複製今日摘要」方便貼到群組
 - 即時報價中斷時，頂部出現紅色警示，價格同時變灰，避免誤把舊價當最新
 - `scripts/log.mjs` 每天記錄 AI 判斷到 `data/history.jsonl`（**僅記錄，檢視頁尚未做**）
-- `npm run demo` 重新錄製並輸出示範影片（需 `npm i`；錄影後會分段變速剪成 20 秒內，段落時間在 `scripts/encode-demo.mjs`）
+- `npm run demo` 重新錄製示範影片：對**正在本機執行、已登入**的晴雨表做真實操作錄影（`npm run demo -- <網址>` 可指定網址，預設 `http://127.0.0.1:8787`），再配上程式合成的配樂與轉場音效（需 `npx playwright install chromium` 與 ffmpeg）。要拍到盤中戰情室，請在交易時段錄並開啟盤中即時報價
 
 ## 兩個分頁
 | 分頁 | 內容 | 何時預設開啟 |
@@ -210,7 +207,6 @@ test/        整合與單元測試（node --test 自動找）  scripts/smoke.mjs
 
 ## 尚未做 / 尚未驗證
 - 各 AI 平台（Claude / ChatGPT / Gemini / Grok）的實機安裝測試：我沒有這些環境，表格內容請以官方文件為準
-- 示範影片使用範例資料與模擬報價
 - 手機實機的 PWA 安裝行為（僅在桌機瀏覽器環境測過畫面）
 
 
