@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { gitFiles, NO_GIT } from '../scripts/git-files.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const PACKAGES = ['packages/kit', 'apps/market-barometer', 'templates/basic'];
@@ -20,8 +20,9 @@ test('根目錄 npm test 先跑 repo 層級測試再跑所有 workspace', () => 
   assert.match(s.test, /^npm run test:repo && (npm run test:internal && )?npm test --workspaces/);
 });
 
-test('test/ 資料夾裡只放 *.test.mjs（其他檔案會被 node --test 當成測試執行，或該是測試卻沒被找到）', () => {
-  const files = execFileSync('git', ['ls-files', 'test', ...PACKAGES.map((d) => `${d}/test`)], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+test('test/ 資料夾裡只放 *.test.mjs（其他檔案會被 node --test 當成測試執行，或該是測試卻沒被找到）', (t) => {
+  const files = gitFiles(ROOT, ['test', ...PACKAGES.map((d) => `${d}/test`)]);
+  if (!files) return t.skip(NO_GIT);
   assert.ok(files.length >= 10, '應該有找到測試檔');
   assert.deepEqual(files.filter((f) => !f.endsWith('.test.mjs')), []);
 });
@@ -32,4 +33,23 @@ test('CI 會跑到根目錄測試與畫面冒煙測試', () => {
   assert.match(ci, /npm run test:ui -w market-barometer/);
   assert.equal(JSON.parse(read('apps/market-barometer/package.json')).scripts['test:ui'], 'node scripts/smoke.mjs');
   assert.ok(fs.existsSync(path.join(ROOT, 'apps/market-barometer/scripts/smoke.mjs')));
+});
+
+test('版控檢查：不是 git 工作樹時略過（下載的壓縮檔也能 npm test）；CI 上拿不到就丟錯', async () => {
+  const os = await import('node:os');
+  const { gitFiles } = await import('../scripts/git-files.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'no-git-'));
+  const saved = process.env.CI;
+  try {
+    delete process.env.CI;
+    assert.equal(gitFiles(dir), null);
+    process.env.CI = 'true';
+    assert.throws(() => gitFiles(dir), /CI 上必須是 git 工作樹/);
+  } finally {
+    if (saved === undefined) delete process.env.CI;
+    else process.env.CI = saved;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  const own = gitFiles(ROOT);
+  if (own) assert.ok(own.length > 50, '本 repo 是 git 工作樹時要拿得到完整清單');
 });

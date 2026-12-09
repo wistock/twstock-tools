@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { gitFiles, NO_GIT } from '../scripts/git-files.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const APP = 'apps/market-barometer';
@@ -19,10 +19,9 @@ test('三支啟動腳本：有 lockfile 用 npm ci --omit=dev，沒有才 npm in
   }
 });
 
-test('start.sh／start.command 在版控裡有執行權限（壓縮檔解開後可以直接雙擊）', () => {
-  const modes = execFileSync('git', ['ls-files', '-s', `${APP}/start.sh`, `${APP}/start.command`], { cwd: ROOT, encoding: 'utf8' })
-    .trim()
-    .split('\n');
+test('start.sh／start.command 在版控裡有執行權限（壓縮檔解開後可以直接雙擊）', (t) => {
+  const modes = gitFiles(ROOT, ['-s', `${APP}/start.sh`, `${APP}/start.command`]);
+  if (!modes) return t.skip(NO_GIT);
   assert.equal(modes.length, 2);
   for (const line of modes) assert.match(line, /^100755 /, line);
 });

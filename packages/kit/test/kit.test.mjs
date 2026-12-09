@@ -122,8 +122,9 @@ test('別的工具在查證交所才警示，自己的不算、停了就不算',
   kit.misBeat(100);
   assert.deepEqual(kit.misOthers(), []);
   const now = Date.now() / 1000;
-  fs.writeFileSync(path.join(dir, 'a-1.json'), JSON.stringify({ id: '/x', tool: '盤中大漲大跌警示', at: now, heavy: true }));
-  fs.writeFileSync(path.join(dir, 'b-2.json'), JSON.stringify({ id: '/y', tool: '停了', at: now - 200 }));
+  // 檔名的行程編號要是活著的行程（用測試自己的；Windows 沒有 1 號行程），id 不同所以仍算「別的工具」
+  fs.writeFileSync(path.join(dir, `a-${process.pid}.json`), JSON.stringify({ id: '/x', tool: '盤中大漲大跌警示', at: now, heavy: true }));
+  fs.writeFileSync(path.join(dir, `b-${process.pid}.json`), JSON.stringify({ id: '/y', tool: '停了', at: now - 200 }));
   assert.deepEqual(kit.misOthers(), [{ tool: '盤中大漲大跌警示', heavy: true }]);
   assert.match(kit.misWarning(kit.misOthers()), /盤中大漲大跌警示/);
 });

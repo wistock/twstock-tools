@@ -4,24 +4,26 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { gitFiles, NO_GIT } from '../scripts/git-files.mjs';
 import { DEFAULT_MCP_URL } from '../packages/kit/src/mcp.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
-const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+const tracked = gitFiles(ROOT);
 // CLAUDE.md 是內部開發規則（會寫到開發用的測試站），不進公開版，不在檢查範圍
-const SCANNED = tracked.filter((f) => f !== 'CLAUDE.md').filter(
+const SCANNED = (tracked || []).filter((f) => f !== 'CLAUDE.md').filter(
   (f) => f.endsWith('.md') || path.basename(f) === '.mcp.json' || path.basename(f) === 'gemini-extension.json' || /(^|\/)artifact\/[^/]+\.html$/.test(f),
 );
 const URL_RE = /https?:\/\/[^\s"'`<>()\]]*wistock\.ai\/mcp[^\s"'`<>()\]]*/g;
 
-test('有掃到該掃的檔案', () => {
+test('有掃到該掃的檔案', (t) => {
+  if (!tracked) return t.skip(NO_GIT);
   for (const f of ['README.md', 'apps/market-barometer/.mcp.json', 'apps/market-barometer/gemini-extension.json', 'apps/market-barometer/artifact/index.html']) {
     assert.ok(SCANNED.includes(f), f);
   }
 });
 
-test('文件、plugin 設定、artifact 裡的 Wistock MCP 網址都等於 DEFAULT_MCP_URL', () => {
+test('文件、plugin 設定、artifact 裡的 Wistock MCP 網址都等於 DEFAULT_MCP_URL', (t) => {
+  if (!tracked) return t.skip(NO_GIT);
   const wrong = SCANNED.flatMap((f) =>
     [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(URL_RE)].map((m) => m[0]).filter((u) => u !== DEFAULT_MCP_URL).map((u) => `${f}：${u}`),
   );

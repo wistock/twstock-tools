@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { gitFiles, NO_GIT } from '../scripts/git-files.mjs';
 import { VERSION_FILES, CHANGELOG, readVersions, release, nextVersion } from '../scripts/release.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -14,8 +14,9 @@ test('所有版本檔的版本號相等', () => {
   assert.equal(new Set(Object.values(versions)).size, 1, JSON.stringify(versions, null, 1));
 });
 
-test('版控裡每個帶 version 的設定檔都列在發版清單（範本與 lockfile 除外）', () => {
-  const tracked = execFileSync('git', ['ls-files', '*.json'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+test('版控裡每個帶 version 的設定檔都列在發版清單（範本與 lockfile 除外）', (t) => {
+  const tracked = gitFiles(ROOT, ['*.json']);
+  if (!tracked) return t.skip(NO_GIT);
   const withVersion = tracked.filter((f) => {
     if (f === 'package-lock.json' || f.startsWith('templates/') || f.includes('/data/') || f.endsWith('roadmap.json')) return false;
     return 'version' in JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
