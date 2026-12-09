@@ -1,0 +1,188 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>台股晴雨表</title>
+<style>
+:root{--bg:#eef1f9;--c:#fff;--t:#1a1f36;--m:#667;--g:#2ecc71;--y:#f5b942;--r:#ff5d6c;--b:#5b8cff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1020;--c:#181d35;--t:#eef0ff;--m:#9aa0c0}}
+:root[data-theme="dark"]{--bg:#0d1020;--c:#181d35;--t:#eef0ff;--m:#9aa0c0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0 auto;max-width:900px;padding:12px;background:var(--bg);color:var(--t);font:15px system-ui,"Noto Sans TC",sans-serif}
+h1{font-size:20px;margin:6px 0}.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.pill{padding:4px 10px;border-radius:99px;font-size:13px;background:var(--c)}
+.blk{background:var(--c);border-radius:20px;padding:14px;margin:14px 0;box-shadow:0 4px 18px #0002}.blk h2{font-size:16px;margin:0 0 8px}
+.ai{color:var(--m);font-size:14px;margin:6px 0}details{font-size:13px;color:var(--m)}summary{cursor:pointer;color:var(--t);opacity:.85}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}.card{background:var(--bg);border-radius:16px;padding:12px}
+.rings{display:flex;justify-content:space-around;margin:6px 0}.rg{text-align:center;font-size:12px}.rg svg{width:60px;height:60px;transform:rotate(-90deg)}
+.rg circle{fill:none;stroke-width:8;stroke-linecap:round}.rg .bg{stroke:#8883}.rg .fg{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.lights{display:flex;gap:10px;flex-wrap:wrap}.lt{display:flex;align-items:center;gap:6px;background:var(--bg);padding:6px 12px;border-radius:99px}
+.lt s{width:14px;height:14px;border-radius:50%;display:block;box-shadow:0 0 10px currentColor;background:currentColor}
+button,select{background:var(--b);color:#fff;border:0;border-radius:10px;padding:6px 12px;cursor:pointer;font:inherit}select{background:var(--c);color:var(--t)}
+.big{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.big div{text-align:center;padding:8px 16px;border-radius:14px;background:var(--bg)}.big b{font-size:26px;display:block}
+@keyframes fl{50%{transform:translateY(-6px)}}.bub{animation:fl 4s ease-in-out infinite;cursor:pointer}label.ck{display:block;margin:6px 0}
+#msg{margin:8px 0;padding:10px;border-radius:10px;background:var(--r);color:#fff;display:none}
+</style><style id="wowcss">:root{--bg:#070b18;--c:#0f172a;--t:#f1f5f9;--m:#94a3b8;--g:#10b981;--y:#f59e0b;--r:#ef4444;--b:#3b82f6;--o:#f97316;--line:#1e293b;--ink:#0ea5e9}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f8fafc;--c:#ffffff;--t:#0f172a;--m:#475569;--line:#e2e8f0}}
+:root[data-theme="light"]{--bg:#f8fafc;--c:#ffffff;--t:#0f172a;--m:#475569;--line:#e2e8f0}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{background:var(--bg);color:var(--t);position:relative;overflow-x:hidden;font:15px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif;line-height:1.5}
+a{color:var(--b)}button{font:inherit;border-radius:10px;border:1px solid var(--line);padding:7px 12px;background:var(--c);color:var(--t);cursor:pointer}button.primary{background:var(--b);color:#fff;border:none}button.danger{background:var(--r);color:#fff;border:none}button.secondary{background:transparent;color:var(--t)}button:disabled{opacity:.55;cursor:not-allowed}
+body::before,body::after{content:"";position:fixed;z-index:-1;width:56vmax;height:56vmax;border-radius:50%;filter:blur(72px);opacity:.25;animation:dr 20s ease-in-out infinite alternate;pointer-events:none}
+body::before{background:#312e81;top:-22vmax;left:-12vmax}body::after{background:#be185d;bottom:-28vmax;right:-16vmax;animation-delay:-10s;opacity:.18}
+@keyframes dr{to{transform:translate(6vmax,5vmax) scale(1.12)}}
+.blk{background:var(--c);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:0 8px 32px #0005;border-radius:18px;margin:12px 0;overflow:hidden}
+.blk>h2{font-size:15px;margin:0 0 10px;padding:0 14px;color:var(--m);letter-spacing:.05em;text-transform:uppercase}
+.blk .ai{color:var(--m);font-size:13px;margin:6px 0 0}
+.blk details{font-size:13px;color:var(--m);margin-top:8px}
+.blk summary{cursor:pointer;color:var(--b);display:flex;align-items:center;gap:6px}
+.card,.lt,.big div{background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.pre{opacity:0;transform:translateY(24px)}.pre.in{opacity:1;transform:none;transition:opacity .7s,transform .7s cubic-bezier(.2,.8,.2,1)}
+.hero{position:relative;border-radius:22px;overflow:hidden;margin:12px 0;border:1px solid var(--line);background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 45%,#4c1d69 100%);color:#fff;box-shadow:0 10px 40px #0005}
+.hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.hin{position:relative;padding:20px}
+.kick{font-size:12px;letter-spacing:.14em;opacity:.75;text-transform:uppercase}
+.hl{font-size:clamp(20px,5.5vw,32px);margin:8px 0 12px;line-height:1.25;font-weight:800;letter-spacing:.02em}
+.hl em{font-style:normal;background:linear-gradient(90deg,#fbbf24,#fb7185);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:540px}
+.st1{background:rgba(255,255,255,.06);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 6px;text-align:center;min-width:0}
+.st1 b{font-size:clamp(22px,6vw,30px);display:block;font-variant-numeric:tabular-nums}
+.st1 small{opacity:.8;display:block;font-size:11.5px;line-height:1.35}
+.st1 svg{width:42px;height:42px;transform:rotate(-90deg);display:block;margin:auto}
+.pb{fill:none;stroke:rgba(255,255,255,.12);stroke-width:4}
+.pf{fill:none;stroke:#34d399;stroke-width:4;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;transition:stroke-dashoffset .6s}
+.hero .hs{margin-bottom:12px}
+.hero .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#e2e8f0;margin:0 6px 6px 0;font-size:12.5px;padding:3px 10px;border-radius:999px}
+.hero .ai{color:#cbd5e1;font-size:13px}
+.hero details,.hero summary{color:#94a3b8}
+canvas#uv{width:100%;height:320px;display:block;border-radius:16px;background:radial-gradient(ellipse at 50% 38%,#111827 0%,#030712 100%);cursor:crosshair;border:1px solid var(--line)}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;perspective:1000px}
+.fc{height:300px;transform-style:preserve-3d;cursor:pointer}
+.fi{position:relative;height:100%;transition:transform .6s cubic-bezier(.3,1.2,.4,1);transform-style:preserve-3d}
+.fc.flip .fi{transform:rotateY(180deg)}
+.ff,.fb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;padding:12px;border:2px solid var(--rc);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.02)),var(--bg);box-shadow:0 0 24px color-mix(in srgb,var(--rc) 35%,transparent);overflow:hidden auto}
+.fb{transform:rotateY(180deg)}
+.ff::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.15),transparent 55%);mix-blend-mode:overlay;opacity:.45}
+.bd{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--rc);color:#0b0f19;font-weight:800;font-size:12px}
+.nm{font-size:16px;font-weight:700;margin:6px 0 2px}
+.big1{text-align:center}.big1 b{font-size:40px;color:var(--rc);font-variant-numeric:tabular-nums;text-shadow:0 0 14px var(--rc)}.big1 small{opacity:.65}
+.hint{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:11.5px;opacity:.55}
+#th{border-radius:999px;padding:5px 10px;font-size:12.5px}
+.hin{text-shadow:0 2px 10px #0005}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none}.fi{transition:none}}
+@media(max-width:600px){.hin{padding:14px}.hl{margin:6px 0 10px;padding-top:12px}.hero .chip{font-size:12px;padding:2.5px 9px}.st1 small{font-size:10.5px}}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:var(--c);padding:6px 14px;border-radius:999px;border:1px solid var(--line);font-weight:600}.sw input{display:none}.sw i{width:44px;height:24px;border-radius:999px;background:#64748b;position:relative;transition:.2s}.sw i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}.sw input:checked+i{background:var(--g)}.sw input:checked+i::after{left:23px}
+dialog{border:1px solid var(--line);border-radius:20px;padding:0;max-width:min(560px,92vw);width:100%;background:var(--c);color:var(--t)}dialog::backdrop{background:#000000b3}
+.zin{padding:14px;max-height:88vh;overflow:auto}
+.zin table{width:100%;border-collapse:collapse;font-size:13px}
+.zin td,.zin th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:right}
+.zin th:first-child,.zin td:first-child{text-align:left}
+.status-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 12px;background:var(--c);border:1px solid var(--line);border-radius:14px;margin:10px 0;font-size:13px}
+.status-item{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.08)}
+.status-dot{width:8px;height:8px;border-radius:50%}
+.status-dot.on{background:var(--g);box-shadow:0 0 8px var(--g)}
+.status-dot.off{background:var(--m)}
+.demo-banner{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:var(--t);margin:10px 0;font-size:13.5px}
+.demo-banner b{color:var(--y)}
+.tip{font-size:12.5px;color:var(--m);margin:4px 0 0;padding-left:6px;border-left:3px solid var(--line)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--m);margin-right:6px;margin-bottom:4px}
+.tag.on{background:var(--b);color:#fff;border-color:var(--b)}
+.section{margin:10px 0}
+.section-title{font-size:13px;color:var(--m);margin:0 0 6px;padding:0 4px;border-left:3px solid var(--b);letter-spacing:.05em;text-transform:uppercase}
+.panel-body{background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+
+.hero .kick.warn{color:#ffb057;font-weight:700}
+
+.rg .pro{display:block;font-size:.72em;opacity:.7;font-weight:400;line-height:1.2}
+</style></head><body>
+<div class="top"><img id="logo" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9ImIiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIxIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiMyYjNhOGYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMxMTE2MzYiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0idXJsKCNiKSIvPjxwYXRoIGQ9Ik05NiAyOTZhMTYwIDE2MCAwIDAgMSAzMjAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utb3BhY2l0eT0iLjE4IiBzdHJva2Utd2lkdGg9IjQwIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNOTYgMjk2YTE2MCAxNjAgMCAwIDEgMjA3LTE1MyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZjODU3IiBzdHJva2Utd2lkdGg9IjQwIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMjU2IDI5Nmw2Mi0xMDQiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSIyMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMjU2IiBjeT0iMjk2IiByPSIzMCIgZmlsbD0iI2ZmYzg1NyIvPjxnIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+PHBhdGggZD0iTTE2MCAzNTZ2ODQiIHN0cm9rZT0iIzM1ZTA4YSIvPjxwYXRoIGQ9Ik0yNTYgMzQwdjEwMCIgc3Ryb2tlPSIjZmY1ZDczIi8+PHBhdGggZD0iTTM1MiAzMjJ2OTYiIHN0cm9rZT0iI2ZmNWQ3MyIvPjwvZz48cmVjdCB4PSIxNDIiIHk9IjM3NiIgd2lkdGg9IjM2IiBoZWlnaHQ9IjQ0IiByeD0iNiIgZmlsbD0iIzM1ZTA4YSIvPjxyZWN0IHg9IjIzOCIgeT0iMzYyIiB3aWR0aD0iMzYiIGhlaWdodD0iNTYiIHJ4PSI2IiBmaWxsPSIjZmY1ZDczIi8+PHJlY3QgeD0iMzM0IiB5PSIzNDIiIHdpZHRoPSIzNiIgaGVpZ2h0PSI1MiIgcng9IjYiIGZpbGw9IiNmZjVkNzMiLz48L3N2Zz4=" style="width:34px;height:34px;border-radius:8px;object-fit:contain"><h1>台股晴雨表</h1><span class="pill" id="st">連線中…</span></div>
+<div class="top"><button id="rl" onclick="load()">🔄 重新讀取</button><span class="pill">🤖 AI 解說 <select id="md" onchange="setMd(this.value)"><option value="auto">資料更新後自動（預設）</option><option value="manual">只手動</option></select></span><button id="ex" onclick="explain()">🤖 產生 AI 解說</button></div>
+<div id="msg"></div><div id="access" class="blk" style="display:none;border:1px solid var(--y)"></div><div id="app"></div>
+<p class="ai">資料來源：Wistock（每個交易日收盤後更新，<b>沒有盤中即時資料</b>）。此版本不含盤中即時戰情室；需要請用獨立安裝版。僅供個人參考，非投資建議。</p>
+<p class="ai">換成自己的 logo：<input type="file" id="lf" accept="image/png,image/jpeg,image/webp"> <button id="lr">還原預設</button><br><small>PNG／JPG／WebP，500 KB 以內，只記在這個瀏覽器。</small></p>
+<script id="wowjs">const WOW=(()=>{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),RC=['#ffc857','#8f99c8','#ff5d73'],BD=['✨ 可關注','🛡 觀望','⚠ 小心'],red=matchMedia('(prefers-reduced-motion:reduce)').matches,T={};
+const rg=(l,v,p)=>{const C=163.4;return `<div class="rg"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" cx="32" cy="32" r="26" stroke="${v>=7?'#35e08a':v>=4?'#ffc857':'#ff5d73'}" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-o="${C*(1-v/10)}"/></svg><div>${l}${p?`<small class="pro">（${p}）</small>`:''}<br><b data-cu="${v}">0</b>/10</div></div>`};
+function fit(cv){const d=devicePixelRatio||1,g=cv.getContext('2d'),f=()=>{cv.W=cv.clientWidth;cv.H=cv.clientHeight;cv.width=cv.W*d;cv.height=cv.H*d;g.setTransform(d,0,0,d,0,0)};f();new ResizeObserver(f).observe(cv);return g}
+function weather(sc){const cv=document.getElementById('wx');if(!cv)return;const g=fit(cv),rain=sc<45,cl=sc<65,dr=Array.from({length:80},()=>({x:Math.random()*2e3,y:Math.random()*400,v:6+Math.random()*6})),cs=Array.from({length:4},(_,i)=>({x:i*260,y:30+i*28,s:.6+Math.random()*.6}));let t=0;
+function fr(){t+=.016;const W=cv.W,H=cv.H,nr=W<600,k=nr?.45:1;g.clearRect(0,0,W,H);
+if(!rain){const x=W-(nr?36:110),y=nr?34:90,q=g.createRadialGradient(x,y,10*k,x,y,130*k);q.addColorStop(0,'rgba(255,214,102,.95)');q.addColorStop(.35,'rgba(255,170,60,.35)');q.addColorStop(1,'rgba(255,170,60,0)');g.fillStyle=q;g.beginPath();g.arc(x,y,130*k,0,7);g.fill();g.save();g.translate(x,y);g.rotate(t*.3);g.strokeStyle='rgba(255,230,150,.5)';g.lineWidth=3;for(let i=0;i<14;i++){g.rotate(Math.PI/7);g.beginPath();g.moveTo(52*k,0);g.lineTo((80+Math.sin(t*2+i)*9)*k,0);g.stroke()}g.restore();g.fillStyle='#ffd666';g.beginPath();g.arc(x,y,40*k,0,7);g.fill()}
+if(cl||rain)cs.forEach(c=>{c.x=(c.x+.3*c.s)%(W+260);g.fillStyle=rain?`rgba(25,32,64,${nr?.5:.8})`:`rgba(255,255,255,${nr?.14:.26})`;const z=c.s*(nr?.5:1),cy=nr?10+c.y*.25:c.y;[[0,0,34],[34,-14,40],[72,0,32],[36,10,38]].forEach(([a,b,r])=>{g.beginPath();g.arc(c.x-130+a*z,cy+b*z,r*z,0,7);g.fill()})});
+if(rain){g.strokeStyle='rgba(170,200,255,.55)';g.lineWidth=1.5;dr.forEach(d=>{d.y+=d.v;d.x-=2;if(d.y>H){d.y=-10;d.x=Math.random()*W*1.2}g.beginPath();g.moveTo(d.x,d.y);g.lineTo(d.x+3,d.y+14);g.stroke()})}
+if(!red)T.w=requestAnimationFrame(fr)}
+if(red){t=1;fr()}else fr()}
+function universe(S,V){const cv=document.getElementById('uv');if(!cv)return;const g=fit(cv),m={x:-999,y:-999},st=Array.from({length:90},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.3,p:Math.random()*6})),P=S.map((s,i)=>({s,k:V(s),r:(S.length>12?7:16)+(s.chip+s.tech+s.fund)/30*(S.length>12?7:18),x:cv.W/2,y:cv.H/2,vx:0,vy:0,ph:i*1.7}));let last=null;
+const tg=p=>({x:40+p.s.risk/100*(cv.W-80),y:cv.H-40-p.s.opp/100*(cv.H-80)}),hit=(x,y)=>P.find(p=>Math.hypot(p.x-x,p.y-y)<p.r+6),tip=h=>{const e=document.getElementById('uvt');if(e)e.textContent=h?`${h.s.name}｜機會 ${h.s.opp}、風險 ${h.s.risk}｜${BD[h.k]}`:'👆 把滑鼠移到星球上（手機請點擊），點擊會翻開該股卡片'};
+const pos=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+cv.onmousemove=e=>{[m.x,m.y]=pos(e);const h=hit(m.x,m.y);if(h!==last){last=h;tip(h)}};cv.onmouseleave=()=>{m.x=m.y=-999;last=null;tip(null)};
+cv.onclick=e=>{const[x,y]=pos(e),h=hit(x,y);if(h){tip(h);const c=document.getElementById('fc'+h.s.code);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('flip')}else if(window.focusStock)focusStock(h.s.code)}};
+function fr(ts){const t=(ts||0)/1000,W=cv.W,H=cv.H;g.clearRect(0,0,W,H);
+let q=g.createRadialGradient(0,0,0,0,0,W*.6);q.addColorStop(0,'rgba(53,224,138,.20)');q.addColorStop(1,'transparent');g.fillStyle=q;g.fillRect(0,0,W,H);q=g.createRadialGradient(W,H,0,W,H,W*.6);q.addColorStop(0,'rgba(255,93,115,.22)');q.addColorStop(1,'transparent');g.fillStyle=q;g.fillRect(0,0,W,H);
+st.forEach(s=>{g.globalAlpha=.4+.6*Math.abs(Math.sin(t+s.p));g.fillStyle='#fff';g.beginPath();g.arc(s.x*W,s.y*H,s.r,0,7);g.fill()});g.globalAlpha=1;
+g.font='13px sans-serif';g.fillStyle='#35e08a';g.fillText('✨ 可關注',12,22);g.fillStyle='#ff8a99';g.textAlign='right';g.fillText('⚠ 小心',W-12,H-12);g.fillStyle='#a3a9d0';g.fillText('風險越高 →',W-12,22);g.textAlign='left';g.fillText('↑ 機會越大',12,H-12);
+const lab=P.length<=12?null:new Set([...P].sort((x,y)=>(y.s.opp-y.s.risk)-(x.s.opp-x.s.risk)).slice(0,5).concat([...P].sort((x,y)=>(x.s.opp-x.s.risk)-(y.s.opp-y.s.risk)).slice(0,5)));
+P.forEach(p=>{const a=tg(p);if(red){p.x=a.x;p.y=a.y}else{p.vx=(p.vx+(a.x-p.x)*.04+Math.sin(t+p.ph)*.12)*.86;p.vy=(p.vy+(a.y-p.y)*.04+Math.cos(t*.8+p.ph)*.12)*.86;const d=Math.hypot(p.x-m.x,p.y-m.y);if(d<90&&d>1){p.vx+=(p.x-m.x)/d*1.2;p.vy+=(p.y-m.y)/d*1.2}p.x+=p.vx;p.y+=p.vy}
+const c=RC[p.k],h=last===p,r=p.r*(h?1.25:1),gl=g.createRadialGradient(p.x,p.y,r*.2,p.x,p.y,r*2.6);gl.addColorStop(0,c+'aa');gl.addColorStop(1,c+'00');g.fillStyle=gl;g.beginPath();g.arc(p.x,p.y,r*2.6,0,7);g.fill();
+g.strokeStyle=c+'88';g.lineWidth=1.5;g.beginPath();g.ellipse(p.x,p.y,r*1.8,r*.55,-.4+t*.2,0,7);g.stroke();
+const bd=g.createRadialGradient(p.x-r*.3,p.y-r*.3,r*.1,p.x,p.y,r);bd.addColorStop(0,'#fff');bd.addColorStop(.35,c);bd.addColorStop(1,'#0a0d24');g.fillStyle=bd;g.beginPath();g.arc(p.x,p.y,r,0,7);g.fill();
+if(!lab||lab.has(p)||h){g.fillStyle='#fff';g.font='bold 11px sans-serif';g.textAlign='center';g.fillText(String(p.s.name||'').slice(0,6),p.x,p.y+r+16);g.textAlign='left'}});
+if(!red)T.u=requestAnimationFrame(fr)}
+if(red)fr(0);else fr(0)}
+function cd(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Taipei',hour12:false,weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value])),s=+p.hour*3600+ +p.minute*60+ +p.second,e=document.getElementById('cd'),l=document.getElementById('cds');if(!e)return;
+if(p.weekday=='Sat'||p.weekday=='Sun'){e.textContent='休市';l.textContent='週末（國定假日請自行確認）';return}
+if(s<32400){const d=32400-s;e.textContent=[d/3600|0,d%3600/60|0,d%60].map(x=>String(x).padStart(2,'0')).join(':');l.textContent='距離開盤'}else if(s<48600){e.textContent='盤中';l.textContent='已開盤'}else{e.textContent='收盤';l.textContent='今日已收盤'}}
+function confetti(){const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60';document.body.append(cv);const g=fit(cv),P=Array.from({length:130},()=>({x:cv.W/2,y:cv.H/3,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,c:`hsl(${Math.random()*360},90%,60%)`,s:Math.random()*7+4}));let n=0;(function f(){g.clearRect(0,0,cv.W,cv.H);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;g.fillStyle=p.c;g.fillRect(p.x,p.y,p.s,p.s*.6)});if(++n<170)requestAnimationFrame(f);else cv.remove()})()}
+function prog(c){const a=[...document.querySelectorAll('.ck input')],f=document.getElementById('pf'),t=document.getElementById('pt');if(!a.length||!f)return;const d=a.filter(x=>x.checked).length,p=d/a.length;f.style.strokeDashoffset=113.1*(1-p);t.textContent='盤前準備 '+Math.round(p*100)+'%';if(p==1&&!T.done&&c){T.done=1;confetti()}if(p<1)T.done=0}
+function cu(){document.querySelectorAll('[data-cu]').forEach(e=>{const v=+e.dataset.cu;if(red){e.textContent=v;return}const t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1000);e.textContent=Math.round(v*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)})}
+return{esc,
+hero(o){const[a,b,c]=o.n,best=[...o.S].sort((x,y)=>(y.opp-y.risk)-(x.opp-x.risk))[0],worst=[...o.S].sort((x,y)=>(y.risk-y.opp)-(x.risk-x.opp))[0],hl=best&&worst&&best!==worst&&(best.opp-best.risk>10||worst.risk-worst.opp>10)?`今天先看 <em>${esc(best.name)}</em>，小心 <em>${esc(worst.name)}</em>`:'今天沒有特別突出的標的，穩穩看盤';
+return `<section class="hero"><canvas id="wx"></canvas><div class="hin"><div class="kick${o.warn?' warn':''}">${esc(o.kicker||'資料日 '+o.date)}</div><h1 class="hl">${hl}</h1><div class="hs"><div class="st1"><b data-cu="${o.score}">0</b><small>清單健康度</small></div><div class="st1"><b id="cd" style="font-size:28px">--:--:--</b><small id="cds">距離開盤</small></div><div class="st1"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" class="pb"/><circle cx="22" cy="22" r="18" class="pf" id="pf"/></svg><small id="pt">盤前準備 0%</small></div></div><div>${[a,b,c].map((x,i)=>`<span class="chip" style="border-color:${RC[i]}">${BD[i]} ${x} 檔</span>`).join('')}</div>${o.aiHtml||''}<details><summary>怎麼看這張圖？</summary>${o.how||''}</details></div></section>`},
+uv(){return '<canvas id="uv"></canvas><div id="uvt" class="ai">👆 把滑鼠移到星球上（手機請點擊），點擊會翻開該股卡片</div>'},
+cards(S,o){return `<div class="fgrid">${S.map(s=>{const k=o.V(s);return `<div class="fc" id="fc${esc(s.code)}" style="--rc:${RC[k]}"><div class="fi"><div class="ff"><div class="bd">${BD[k]}</div><div class="nm">${esc(s.name)} <span class="pill">${esc(s.code)}</span></div><div class="big1"><b data-cu="${s.chip+s.tech+s.fund}">0</b><small> /30 戰力</small></div><div class="rings">${rg('誰在買',s.chip,'籌碼面')}${rg('走勢',s.tech,'技術面')}${rg('體質',s.fund,'基本面')}</div><div class="hint">點一下翻面 ↻</div></div><div class="fb"><div class="nm">${esc(s.name)}</div>${o.back(s)}<div class="hint">點一下翻回 ↻</div></div></div></div>`}).join('')}</div>`},
+mount(c){cancelAnimationFrame(T.w);cancelAnimationFrame(T.u);clearInterval(T.c);
+const els=[...document.querySelectorAll('#app>.blk,#app>.hero')];if('IntersectionObserver'in window){els.forEach(e=>e.classList.add('pre'));const io=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}}),{threshold:.05});els.forEach(e=>io.observe(e))}
+weather(c.score);universe(c.S,c.V);cu();cd();T.c=setInterval(cd,1000);
+document.querySelectorAll('.fc').forEach(e=>{e.onclick=ev=>{if(ev.target.closest('details'))return;e.classList.toggle('flip')};e.onmousemove=ev=>{if(red)return;const b=e.getBoundingClientRect(),x=(ev.clientX-b.left)/b.width,y=(ev.clientY-b.top)/b.height;e.style.transform=`rotateX(${(.5-y)*10}deg) rotateY(${(x-.5)*12}deg)`;e.querySelector('.ff').style.setProperty('--mx',x*100+'%');e.querySelector('.ff').style.setProperty('--my',y*100+'%')};e.onmouseleave=()=>{e.style.transform=''}});
+document.querySelectorAll('.ck input').forEach(i=>i.addEventListener('change',()=>prog(1)));prog(0);
+if(!document.getElementById('th')){const b=document.createElement('button');const bar=[...document.querySelectorAll('.top')].find(x=>x.querySelector('button'));b.id='th';b.textContent='🌗';b.title='切換深色／淺色';try{const t=localStorage.stocktoolsTheme;if(t)document.documentElement.dataset.theme=t}catch(e){}b.onclick=()=>{const d=document.documentElement,n=(d.dataset.theme||(matchMedia('(prefers-color-scheme:light)').matches?'light':'dark'))=='dark'?'light':'dark';d.dataset.theme=n;try{localStorage.stocktoolsTheme=n}catch(e){}};(bar||document.body).append(b)}}}})();
+</script><script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),col=v=>v>=7?'var(--g)':v>=4?'var(--y)':'var(--r)',V=s=>s.opp-s.risk>10?0:s.risk-s.opp>10?2:1,L=['🟢 可關注','🟡 觀望','🔴 小心'],LC=['var(--g)','var(--y)','var(--r)'];
+let M=null,S=[],DD='',AI=null,mode='auto',blocked=false;
+// 官方取得權限的入口；與 packages/kit/src/access.mjs 一致（測試會對照）
+const GUIDE={title:'你的 Wistock 帳號還沒有開通 MCP',lineId:'@wistock',url:'https://line.me/R/ti/p/%40wistock',steps:['用 LINE 加入 Wistock 官方帳號 @wistock，向官方申請 MCP 使用權限','收到邀請連結後打開它，登入同一個 Wistock 帳號並同意條款','回到這一頁：約 1 分鐘後按「重新讀取」；若連接器授權沒有完成，請到設定 → 連接器重新連接']};
+const noAccess=x=>/mcp_not_enabled|plan_required/.test(((x&&x.message)||'')+JSON.stringify(x));
+const TIER='你的帳號可以用 MCP，但目前的級別不含這項功能';
+function guide(on,tier){const g=$('#access');g.style.display=on?'block':'none';if(on)g.innerHTML=`<b>${tier?TIER:GUIDE.title}</b><ol>${GUIDE.steps.map(t=>`<li>${t}</li>`).join('')}</ol><a href="${GUIDE.url}" target="_blank" rel="noopener">👉 加入官方 LINE ${GUIDE.lineId}</a>`}
+const denied=x=>({code:'need_access',tier:!/mcp_not_enabled/.test(((x&&x.message)||'')+JSON.stringify(x))});
+async function tool(name,args){let r;try{r=await M.callTool('Wistock',name,args)}catch(e){if(noAccess(e))throw denied(e);throw e}if(noAccess(r))throw denied(r);return pj(r)}
+const DEF=$('#logo').src;try{if(localStorage.logo)$('#logo').src=localStorage.logo}catch(e){}
+$('#lf').onchange=e=>{const f=e.target.files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>500*1024){msg('請選 500 KB 以內的 PNG、JPG 或 WebP');return}const r=new FileReader();r.onload=()=>{$('#logo').src=r.result;try{localStorage.logo=r.result}catch(x){msg('這個瀏覽器無法記住 logo')}};r.readAsDataURL(f)};
+$('#lr').onclick=()=>{$('#logo').src=DEF;try{delete localStorage.logo}catch(x){}};try{AI=JSON.parse(localStorage.wpAI||'null');mode=localStorage.wpMode||'auto'}catch(e){}
+$('#md').value=mode;const num=s=>parseInt(String(s).split('/')[0])||0;
+const pj=r=>{let p=r&&typeof r==='object'&&'payload' in r?r.payload:r;if(typeof p==='string'){try{p=JSON.parse(p)}catch(e){}}if(p&&p.structuredContent)p=p.structuredContent;if(p&&p.content&&p.content[0]&&typeof p.content[0].text==='string'){try{p=JSON.parse(p.content[0].text)}catch(e){}}return p};
+function msg(t){const m=$('#msg');m.textContent=t;m.style.display=t?'block':'none'}
+function codeMsg(e){const c=e&&e.code;return c==='needs_reauth'?'需要重新連接 Wistock（設定 → 連接器）':c==='server_not_connected'?'尚未連接 Wistock 連接器，請先到設定 → 連接器加入':c==='approval_required'?'需要你同意頁面讀取 Wistock 才能繼續':'讀取失敗（'+(c||'未知')+'）'}
+function ai(k,tpl){const a=AI&&AI.items&&(k.startsWith('c_')?(AI.items.stocks||{})[k.slice(2)]:AI.items[k]);if(!a)return `<p class="ai">⚙ ${esc(tpl.slice(0,70))}<br><small>（程式依數字產生，不是 AI；可按上方「產生 AI 解說」）</small></p>`;
+const t=new Date(AI.at);return `<p class="ai">🤖 ${esc(a.slice(0,70))}<br><small>AI 解說時間 ${esc(t.toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}))}（根據 ${esc(AI.dataDate)} 的資料）${AI.dataDate!==DD?'｜<b style="color:var(--y)">⚠ 資料已更新，這段解說可能不是最新</b>':''}</small></p>`}
+const blk=(t,k,tpl,how,h)=>`<section class="blk"><h2>${t}</h2>${h}${ai(k,tpl)}<details><summary>怎麼看這張圖？</summary>${how}<br>依據：Wistock 個股健檢，資料日期 ${esc(DD)}</details></section>`;
+const ring=(l,v)=>{const C=2*Math.PI*26;return `<div class="rg"><svg viewBox="0 0 64 64"><circle class="bg" cx="32" cy="32" r="26"/><circle class="fg" cx="32" cy="32" r="26" stroke="${col(v)}" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-o="${C*(1-v/10)}"/></svg><div>${l} ${v}/10</div></div>`};
+async function load(){if(!M)M=await claude.use('mcp');if(!M){$('#st').textContent='⚠ 無法連接';msg('這個檢視無法連接 Wistock。請在 claude.ai 登入後開啟此頁，並先連接 Wistock 連接器。');return}
+$('#st').textContent='讀取中…';msg('');blocked=false;guide(false);try{let items;
+try{const wl=await tool('list_watchlist',{});items=(wl&&wl['自選股'])||[]}catch(e){if(e.code!=='need_access')throw e;blocked=true;guide(true,e.tier);items=[{'股號':'2330','股名':'台積電'},{'股號':'2317','股名':'鴻海'},{'股號':'2454','股名':'聯發科'}]}
+if(!items.length){$('#st').textContent='⚠ 沒有資料';msg('Wistock 自選股是空的，或回傳格式不是預期的。');return}
+const res=await Promise.all(items.map(async it=>{try{return{it,h:await tool('stock_health',{stock:it['股名']})}}catch(e){return{it,e}}}));
+const bad=res.filter(r=>r.e);if(bad.length===res.length){throw bad[0].e}
+S=res.filter(r=>r.h&&Array.isArray(r.h['面向'])).map(({it,h})=>{const f=n=>num((h['面向'].find(x=>x['面向']===n)||{})['分數']),chip=f('籌碼面'),tech=f('技術面'),fund=f('基本面'),w=chip*.3+tech*.2+fund*.5;return{code:it['股號'],name:it['股名'],chip,tech,fund,total:h['總分'],note:h['總評']||'',sum:h['體質綜合判讀']||'',date:h['健檢日期']||'',opp:Math.round(w*10),risk:Math.round((10-w)*10)}});
+if(!S.length)throw {code:'format'};DD=S.map(s=>s.date).sort().at(-1)||'';$('#st').textContent=(blocked?'📌 範例股 ':'🟢 已讀取 ')+S.length+' 檔｜健檢日期 '+DD;if(bad.length)msg('有 '+bad.length+' 檔讀取失敗，已略過。');render();
+if(mode==='auto'&&(!AI||AI.dataDate!==DD))explain()}catch(e){if(e&&e.code==='need_access'){$('#st').textContent='🔒 尚無權限';guide(true,e.tier)}else{$('#st').textContent='🔴 讀取失敗';msg(codeMsg(e))}S.length&&render()}}
+function render(){if(!S.length)return;const avg=S.reduce((a,s)=>a+(s.chip+s.tech+s.fund),0)/S.length/30*100,sc=Math.round(avg),a=Math.PI*(1-sc/100),x=100+80*Math.cos(a),y=100-80*Math.sin(a),w=sc>=65?'☀️':sc>=45?'⛅':'🌧️',n=[0,0,0];S.forEach(s=>n[V(s)]++);
+const wt=`清單健康度 ${sc} 分：${n[0]} 檔可關注、${n[1]} 檔觀望、${n[2]} 檔小心。`;
+let h=WOW.hero({date:DD,score:sc,n,S,aiHtml:ai('weather',wt),how:'分數是你的自選股健檢（籌碼＋技術＋基本）的平均；上方可看到今天先看誰、小心誰與開盤倒數。勾完下方「盤前清單」，準備進度會到 100%。<br>依據：Wistock 個股健檢，資料日期 '+esc(DD)});
+h+=blk('紅綠燈總覽','lights','一眼看誰可關注、誰要小心。','機會明顯大於風險＝綠，風險明顯大於機會＝紅，其餘＝黃。機會與風險由三面向分數加權估算（基本面 50%、籌碼 30%、技術 20%）。',`<div class="lights">${S.map(s=>`<div class="lt" style="color:${LC[V(s)]}"><s></s><span style="color:var(--t)">${esc(s.name)}</span></div>`).join('')}</div>`);
+h+=blk('機會 vs 風險星空','map','越靠左上機會越大、風險越小；星球會飄，滑過或點擊看看。','橫軸風險、縱軸機會，星球越大代表三項總分越高。左上＝可關注，右下＝小心。點星球會翻開該股卡片。這是估算，不是預測。',WOW.uv());
+h+=`<section class="blk"><h2>我的自選股（點卡片翻面）</h2>${WOW.cards(S,{V,back:s=>`${ai('c_'+s.code,s.note||'尚無總評')}<details><summary>怎麼看？</summary>三個圈越滿越好。Wistock 總評：${esc(s.note)}<br>${esc(s.sum)}</details>`})}</section>`;
+const T=S.filter(s=>V(s)==2).map(s=>`檢查 ${s.name} 的部位與停損（風險偏高）`).concat(S.filter(s=>s.tech<=3).map(s=>`${s.name} 走勢偏弱：今天先不追高`),['看昨晚美股與台指期夜盤','確認今天有沒有除權息','決定今天最多可虧多少，先設好']),o=(()=>{try{return JSON.parse(localStorage['wpck'+DD]||'{}')}catch(e){return{}}})();
+h+=blk('✅ 今日盤前清單','list','開盤前花一分鐘，把今天的風險先想好。','清單依你的股票狀況自動產生，勾選會記在這個瀏覽器。',T.map((t,i)=>`<label class="ck"><input type="checkbox" data-i="${i}" ${o[i]?'checked':''}> ${esc(t)}</label>`).join(''));
+$('#app').innerHTML=h;WOW.mount({S,V,score:sc});document.querySelectorAll('.ck input').forEach(e=>e.onchange=()=>{try{const k='wpck'+DD,o=JSON.parse(localStorage[k]||'{}');o[e.dataset.i]=e.checked;localStorage[k]=JSON.stringify(o)}catch(x){}});
+setTimeout(()=>document.querySelectorAll('.fg').forEach(e=>e.style.strokeDashoffset=e.dataset.o),80)}
+function setMd(v){mode=v;try{localStorage.wpMode=v}catch(e){}}
+async function explain(){if(!S.length)return;const sm=await claude.use('sample'),b=$('#ex');if(!sm){msg('這個檢視無法請 Claude 解說。');return}b.disabled=true;b.textContent='解說中…';
+try{const d=S.map(s=>({code:s.code,name:s.name,chip:s.chip,tech:s.tech,fund:s.fund,opp:s.opp,risk:s.risk,note:s.note})),j=await sm.json(`你是給台股散戶看的白話解說員。只輸出 JSON（不要 markdown、不要其他文字）：{"weather":"","lights":"","map":"","list":"","stocks":{"代號":""}}。weather=整體清單狀況，lights=誰可關注誰要小心，map=機會與風險分布，list=盤前清單提醒，stocks=每檔一句。每個值 70 字以內、白話、不用術語、不給買賣建議、只描述資料。資料日期 ${DD}。資料：${JSON.stringify(d)}`);
+const cut=x=>[...String(x||'')].slice(0,70).join(''),it={stocks:{}};for(const k of['weather','lights','map','list'])if(j&&j[k])it[k]=cut(j[k]);for(const s of S)if(j&&j.stocks&&j.stocks[s.code])it.stocks[s.code]=cut(j.stocks[s.code]);
+AI={at:Date.now(),dataDate:DD,items:it};try{localStorage.wpAI=JSON.stringify(AI)}catch(e){}msg('')}catch(e){msg(e&&e.code==='not_granted'?'你尚未同意讓頁面請 Claude 解說。':e&&e.code==='rate_limited'?'請求太頻繁，稍後再試。':'Claude 解說失敗（'+(e&&e.code||'未知')+'）')}
+b.disabled=false;b.textContent='🤖 產生 AI 解說';render()}
+load();
+</script></body></html>

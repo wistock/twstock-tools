@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.log
+# 各 app 的本機資料（含手機金鑰、AI 金鑰）只留範例檔
+apps/*/data/*
+!apps/*/data/*.sample.json
+!apps/*/data/*.sample.jsonl
+
+.test-*/

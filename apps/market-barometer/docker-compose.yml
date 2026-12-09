@@ -1,0 +1,18 @@
+# 啟動：docker compose -f apps/market-barometer/docker-compose.yml up -d --build
+# 第一次的網址（含金鑰）看：docker compose -f apps/market-barometer/docker-compose.yml logs
+services:
+  market-barometer:
+    build:
+      context: ../..
+      dockerfile: apps/market-barometer/Dockerfile
+    # 預設只讓這台電腦連（127.0.0.1）。要讓區網手機連儀表板，把第一個改成 "8787:8787"（會用 ?k= 金鑰保護）；
+    # 8788＝Wistock 登入授權的回呼埠，只需本機瀏覽器回呼，請保持 127.0.0.1。
+    ports: ["127.0.0.1:8787:8787", "127.0.0.1:8788:8788"]
+    volumes: ["./data:/repo/apps/market-barometer/data", "stocktools-oauth:/home/stocktools/.stocktools"]
+    extra_hosts: ["host.docker.internal:host-gateway"]   # 連主機上的 Ollama：http://host.docker.internal:11434/v1
+    # 盤中即時報價（證交所）預設關閉。看過 README〈盤中即時報價〉的說明與證交所網站使用條款後要開啟，取消下一行註解
+    # （第二個是全市場掃描，不需要就刪掉）；只在 data/config.json 沒有該設定時生效，設定頁切換過就以設定檔為準。
+    # environment: ["STOCKTOOLS_LIVE_QUOTES=1", "STOCKTOOLS_FULL_MARKET=1"]
+    restart: unless-stopped
+volumes:
+  stocktools-oauth: {}

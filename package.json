@@ -1,0 +1,21 @@
+{
+  "name": "twstock-tools",
+  "version": "1.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "barometer": "npm start -w market-barometer",
+    "new-app": "node scripts/new-app.mjs",
+    "test": "npm run test:repo && npm test --workspaces --if-present",
+    "test:repo": "cd test && node --test",
+    "release": "node scripts/release.mjs"
+  },
+  "engines": {
+    "node": ">=20.11"
+  }
+}

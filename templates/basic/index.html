@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__NAME__</title>
+<body style="font:16px system-ui;max-width:640px;margin:24px auto;padding:0 12px">
+<h1>__NAME__</h1>
+<p><button id="login">登入 Wistock</button> <span id="st"></span></p>
+<form id="f"><input id="s" value="台積電"> <button>健檢</button></form>
+<div id="guide" hidden style="border:1px solid #f0b429;background:#fff8e6;border-radius:10px;padding:10px 14px;margin:12px 0"></div>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const api = async (path, method = 'GET') => {
+  const r = await fetch(path, { method });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || `錯誤 ${r.status}`), { guide: j.guide });
+  return j;
+};
+// 帳號沒有權限：顯示取得權限的步驟與官方 LINE，而不是只丟錯誤
+const showGuide = (g) => {
+  $('#guide').hidden = !g;
+  if (g) $('#guide').innerHTML = `<b>${esc(g.title)}</b><ol style="margin:6px 0;padding-left:20px">${g.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol><a href="${esc(g.url)}" target="_blank" rel="noopener">加入官方 LINE ${esc(g.lineId)}</a>`;
+};
+const status = async () => {
+  const s = await api('/api/status');
+  $('#st').textContent = s.login ? '已登入' : s.loginPending ? '等待授權中…' : '尚未登入';
+  return s;
+};
+// 授權進行中再按一次：伺服器回同一個授權網址（不會重開回呼伺服器），這裡只是把授權頁再打開
+let polling = null;
+$('#login').onclick = async () => {
+  try {
+    const { url, done } = await api('/api/login', 'POST');
+    if (url && !done) window.open(url, '_blank');
+    clearInterval(polling);
+    polling = setInterval(async () => {
+      const s = await status().catch(() => ({}));
+      if (s.login || !s.loginPending) clearInterval(polling);
+    }, 2000);
+  } catch (e) {
+    $('#out').textContent = e.message;
+  }
+};
+$('#f').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#out').textContent = '查詢中…';
+  showGuide(null);
+  try { $('#out').textContent = JSON.stringify(await api('/api/health?stock=' + encodeURIComponent($('#s').value)), null, 2); }
+  catch (err) { $('#out').textContent = err.message; showGuide(err.guide); }
+};
+status();
+</script>
+</html>

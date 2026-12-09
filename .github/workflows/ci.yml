@@ -1,0 +1,40 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+# 第三方 Action 一律釘 40 字元 commit SHA（後面註解是對應版本）；升版時查新 SHA 再改。
+jobs:
+  test:
+    name: test (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, node: 22 }
+          - { os: ubuntu-latest, node: 20.11.0 }
+          - { os: windows-latest, node: 22 }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: "${{ matrix.node }}" }
+      - run: npm ci --no-audit --no-fund
+      - run: npm audit --omit=dev
+      - name: 專案層級檢查與各工具測試
+        run: npm test
+      - name: 範例資料通過格式檢查
+        run: npm run validate -w market-barometer -- data/today.sample.json
+      - name: 新專案範本建得起來、測得過
+        run: |
+          npm run new-app -- ci-sample
+          npm test -w ci-sample
+      - name: 畫面冒煙測試
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:ui -w market-barometer

@@ -1,0 +1,34 @@
+// Wistock MCP 網址只在 kit 的 DEFAULT_MCP_URL 定義一次：文件、plugin 設定、artifact 裡寫到的都必須等於它。
+// 日後切正式站只改 packages/kit/src/mcp.mjs 一行，漏改哪份文件這裡就會紅。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { DEFAULT_MCP_URL } from '../packages/kit/src/mcp.mjs';
+
+const ROOT = path.join(import.meta.dirname, '..');
+const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+// CLAUDE.md 是內部開發規則（會寫到開發用的測試站），不進公開版，不在檢查範圍
+const SCANNED = tracked.filter((f) => f !== 'CLAUDE.md').filter(
+  (f) => f.endsWith('.md') || path.basename(f) === '.mcp.json' || path.basename(f) === 'gemini-extension.json' || /(^|\/)artifact\/[^/]+\.html$/.test(f),
+);
+const URL_RE = /https?:\/\/[^\s"'`<>()\]]*wistock\.ai\/mcp[^\s"'`<>()\]]*/g;
+
+test('有掃到該掃的檔案', () => {
+  for (const f of ['README.md', 'apps/market-barometer/.mcp.json', 'apps/market-barometer/gemini-extension.json', 'apps/market-barometer/artifact/index.html']) {
+    assert.ok(SCANNED.includes(f), f);
+  }
+});
+
+test('文件、plugin 設定、artifact 裡的 Wistock MCP 網址都等於 DEFAULT_MCP_URL', () => {
+  const wrong = SCANNED.flatMap((f) =>
+    [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(URL_RE)].map((m) => m[0]).filter((u) => u !== DEFAULT_MCP_URL).map((u) => `${f}：${u}`),
+  );
+  assert.deepEqual(wrong, [], `應為 ${DEFAULT_MCP_URL}`);
+});
+
+test('plugin／extension 設定檔確實指向 DEFAULT_MCP_URL', () => {
+  assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/market-barometer/.mcp.json'), 'utf8')).mcpServers.wistock.url, DEFAULT_MCP_URL);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/market-barometer/gemini-extension.json'), 'utf8')).mcpServers.wistock.httpUrl, DEFAULT_MCP_URL);
+});

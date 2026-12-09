@@ -1,0 +1,2 @@
+description = "執行每日開盤前工作流，更新儀表板資料"
+prompt = "請依 skills/premarket/SKILL.md 執行：只用 wistock MCP，產生 data/today.json，並用三句白話總結今天重點。"
