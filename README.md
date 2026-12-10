@@ -47,7 +47,7 @@
 
 ### 2. 安裝 Node.js 並啟動
 
-裝好 [Node.js](https://nodejs.org) 20.11 以上，然後雙擊（或執行）：
+需要 [Node.js](https://nodejs.org) 20.11 以上。**Windows 不用先裝**：雙擊 `start.bat` 時若還沒有 Node.js，會問你一次，按 Enter 同意就從 nodejs.org 下載官方 LTS 版、比對官方檢查碼後安裝（Windows 會跳出「是否允許變更」，按「是」）。macOS／Linux 請先自行安裝。然後雙擊（或執行）：
 
 | 系統 | 檔案 |
 |---|---|

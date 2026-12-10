@@ -20,7 +20,7 @@
 散戶每日盤前工作儀表板：自選股健檢（圈圈圖）、機會/風險地圖、策略選股（附原因）、證交所盤中即時報價。資料來源**只綁定** [Wistock MCP](https://chat.wistock.ai/mcp)。
 
 ## 🚀 傻瓜安裝（3 步）
-1. 安裝 [Node.js](https://nodejs.org) **20.11 以上**（Windows／macOS／Linux 皆可）
+1. 安裝 [Node.js](https://nodejs.org) **20.11 以上**（**Windows 可跳過**：雙擊 `start.bat` 時沒有 Node.js 會問你一次，按 Enter 同意就自動下載官方 LTS 版並安裝）
 2. 下載整個 repo（含 `packages/`），在 `apps/market-barometer/` **雙擊** `start.bat`（Windows）或 `start.command`（macOS）／執行 `./start.sh`（Linux）
 3. 第一次會自動跑**設定精靈**：登入 Wistock → 選 AI → 要不要開**盤中即時報價**（預設不開，見下方〈盤中即時報價〉）→ 選要不要手機看。完成後終端機會顯示網址與 **QR Code**，手機掃就能看
 

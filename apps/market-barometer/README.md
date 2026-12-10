@@ -24,7 +24,7 @@ The MCP has many more (rankings, industries, ETFs, broker branches, financial st
 Most dashboards throw numbers at you. This one **says where each number comes from and what it means**: every chart has a "how to read this" panel, a short AI/auto commentary, and its data source. Your watchlist, your OAuth login, your LLM — nothing leaves your machine except calls to Wistock and TWSE.
 
 ## Quick start (3 steps)
-1. Install [Node.js](https://nodejs.org) **≥ 20.11**
+1. Install [Node.js](https://nodejs.org) **≥ 20.11** (on **Windows you can skip this**: if Node.js is missing, `start.bat` asks once and, on Enter, downloads the official LTS installer from nodejs.org, verifies its checksum and installs it)
 2. Clone the whole repo and, in `apps/market-barometer/`, **double-click** `start.bat` (Windows) / `start.command` (macOS) / run `./start.sh` (Linux)
 3. The setup wizard walks you through: **log in to Wistock** (your own OAuth) → **pick an AI** → **live quotes** (off by default, see below) → **phone access** (scan the QR code)
 
