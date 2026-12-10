@@ -41,6 +41,6 @@ jobs:
           awk "/^## \\[${VER}\\]/{f=1;next}/^## \\[/{f=0}f" apps/market-barometer/CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG 沒有 [${VER}] 段落"; exit 1; }
           git archive --format=zip --prefix=twstock-tools/ -o "twstock-tools-${GITHUB_REF_NAME}.zip" HEAD \
-            package.json package-lock.json LICENSE README.md packages apps/market-barometer scripts templates
+            package.json package-lock.json LICENSE README.md DISCLAIMER.md packages apps/market-barometer scripts templates
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with: {body_path: notes.md, files: "twstock-tools-*.zip"}

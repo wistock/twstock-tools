@@ -37,3 +37,11 @@ test('儀表板與設定頁的頁尾都有免責說明', () => {
     assert.ok(t.includes('id="disc"') && t.includes('開源應用範例') && t.includes('不構成投資建議') && t.includes('DISCLAIMER.md'), f);
   }
 });
+
+test('Release 壓縮檔附上 DISCLAIMER.md（README 開頭連到它，下載的人一定要拿得到）', () => {
+  const lines = read(`${APP}/publish-workflows/release.yml`).split('\n');
+  const i = lines.findIndex((l) => l.includes('git archive'));
+  const archive = `${lines[i]} ${lines[i + 1]}`;
+  assert.match(archive, /\bDISCLAIMER\.md\b/);
+  assert.match(archive, /\bLICENSE\b/);
+});

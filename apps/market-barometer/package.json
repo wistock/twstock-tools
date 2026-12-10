@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/wistock/twstock-tools.git" },
+  "homepage": "https://github.com/wistock/twstock-tools#readme",
   "description": "Example app for the Wistock MCP data source: a self-hosted Taiwan stock barometer (台股晴雨表) built on its health scores, chip flows, valuation bands and quant screens",
   "scripts": {
     "start": "node server.mjs",

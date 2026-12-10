@@ -31,7 +31,10 @@ const readJson = (file, fallback) => {
 };
 const PKG = readJson('package.json', {});
 const APP_NAME = 'Market Barometer'; // MCP 授權畫面、資料夾英文名、頁面標題「台股晴雨表」都是同一個工具
-const REPO = process.env.STOCKTOOLS_REPO || String(PKG.repository?.url || '').match(/github\.com\/([^/]+\/[^/.]+)/)?.[1];
+// 更新來源：預設取 package.json 的 repository；STOCKTOOLS_REPO 可改成別的 owner/repo，設成空字串＝不檢查新版
+const REPO = process.env.STOCKTOOLS_REPO !== undefined
+  ? process.env.STOCKTOOLS_REPO
+  : String(PKG.repository?.url || '').match(/github\.com\/([^/]+\/[^/.]+?)(?:\.git)?$/)?.[1];
 const DEFAULT_LOGO = 'dashboard/icon.svg';
 const DEFAULT_CMD = 'claude -p';
 const MODES = ['default', '15', '30', 'manual'];

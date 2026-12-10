@@ -3,6 +3,8 @@
   "version": "1.1.0",
   "private": true,
   "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/wistock/twstock-tools.git" },
+  "homepage": "https://github.com/wistock/twstock-tools#readme",
   "type": "module",
   "description": "Wistock MCP 應用的共用元件：登入、呼叫工具、LLM、盤中報價、本機網頁伺服器、自動啟動、推播、測試替身",
   "exports": { ".": "./src/index.mjs", "./testing": "./src/testing.mjs", "./web/*": "./web/*" },

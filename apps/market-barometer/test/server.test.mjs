@@ -334,7 +334,7 @@ test('大盤元件檔案送得出來；即時報價開著時全市場掃描預�
   assert.equal((await app.get('/api/status')).fullMarket, false);
 });
 
-test('沒有設定更新來源：版本檢查明確回報 repo=false，不去連 GitHub', async () => {
+test('更新來源設成空字串：版本檢查明確回報 repo=false，不去連 GitHub', async () => {
   let hits = 0;
   const gh = http.createServer((q, s) => (hits++, s.end('{}')));
   const port = await listen(gh);
@@ -491,4 +491,23 @@ test('登入後自動更新的判斷：沒資料、超過 12 小時、壞日期�
   assert.equal(needsFirstBuild({}, now), true);
   assert.equal(needsFirstBuild({ generated: '2026-12-08T19:00:00Z' }, now), true);
   assert.equal(needsFirstBuild({ generated: '2026-12-09T02:00:00Z' }, now), false);
+});
+
+test('有更新來源：向 GitHub 查最新 Release，比目前版本新就標示有新版', async () => {
+  const seen = [];
+  const gh = http.createServer((q, s) => (seen.push(q.url), s.end(JSON.stringify({ tag_name: 'v9.9.9', html_url: 'https://example.test/r' }))));
+  const port = await listen(gh);
+  const app = await start({ GH_API: `http://127.0.0.1:${port}`, STOCKTOOLS_REPO: 'wistock/twstock-tools' });
+  const v = await app.get('/api/version');
+  assert.deepEqual(seen, ['/repos/wistock/twstock-tools/releases/latest']);
+  assert.equal(v.repo, true);
+  assert.equal(v.latest, '9.9.9');
+  assert.equal(v.newer, true);
+  gh.close();
+});
+
+test('預設更新來源就是 package.json 的 repository（公開 repo）', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8'));
+  assert.match(pkg.repository.url, /github\.com\/wistock\/twstock-tools\.git$/);
+  assert.match(fs.readFileSync(path.join(APP, 'server.mjs'), 'utf8'), /STOCKTOOLS_REPO !== undefined/);
 });
