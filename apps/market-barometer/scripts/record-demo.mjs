@@ -26,7 +26,7 @@ await p.addInitScript(() => {
   addEventListener('DOMContentLoaded', () => {
     const st = document.createElement('style');
     // 錄影用：隱藏開發用的「資料來源站台」標籤；加上字幕條與片頭片尾卡
-    st.textContent = `#testTag{display:none!important}
+    st.textContent = `#testTag,#misWarn{display:none!important}
 #demoCap{position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:12px 18px 14px;background:linear-gradient(transparent,#000d 30%);color:#fff;font:600 19px/1.45 system-ui,"Noto Sans TC",sans-serif;text-align:center;transition:opacity .3s;pointer-events:none}
 #demoCap small{display:block;font:500 14px/1.4 ui-monospace,Menlo,monospace;color:#ffd75e;margin-top:3px}
 #demoCard{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#1b2a4a,#070b14 70%);color:#fff;font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center;transition:opacity .5s}
