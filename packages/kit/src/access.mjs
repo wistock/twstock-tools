@@ -7,7 +7,7 @@ export const ACCESS_GUIDE = {
   steps: [
     '用 LINE 加入 Wistock 官方帳號 @wistock，向官方申請 MCP 使用權限',
     '收到邀請連結後打開它，登入同一個 Wistock 帳號並同意條款',
-    '回到這個工具：約 1 分鐘後按「更新資料」；若先前授權沒有完成，請再按一次登入',
+    '回到這個工具：約 1 分鐘後按「立即更新 Wistock 資料」；若先前授權沒有完成，請再按一次登入',
   ],
 };
 
@@ -34,7 +34,7 @@ export function accessGuide(issue, { checkStep = DEFAULT_CHECK_STEP } = {}) {
     steps: [
       '想使用這項功能，請透過 Wistock 官方 LINE @wistock 詢問或升級級別',
       checkStep,
-      '調整後約 1 分鐘，回到這個工具按「更新資料」',
+      '調整後約 1 分鐘，回到這個工具按「立即更新 Wistock 資料」',
     ],
   };
 }

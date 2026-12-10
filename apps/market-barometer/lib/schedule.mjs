@@ -64,3 +64,43 @@ export function createHolidayRefresher({ load, onUpdate, now = () => new Date(),
     return running;
   };
 }
+
+const DATA_READY = '22:40'; // Wistock 收盤後分析約 22:30 更新完成，留 10 分鐘緩衝
+
+/** 從 now 往回（dir=-1）或往後（dir=1）找第一個交易日的 22:40（台北）；找不到回傳 null */
+function dataSlot(holidays, now, dir) {
+  for (let i = 0; i < 20; i++) {
+    const t = taipeiNow(new Date(now.getTime() + dir * i * 86_400_000));
+    if (t.weekend || t.date in holidays) continue;
+    const slot = new Date(`${t.date}T${DATA_READY}:00+08:00`);
+    if (dir < 0 ? slot <= now : slot > now) return slot;
+  }
+  return null;
+}
+/** 最近一次「Wistock 應該已有新分析」的時間：最近一個交易日的 22:40 */
+export const lastDataSlot = (holidays = {}, now = new Date()) => dataSlot(holidays, now, -1);
+/** 下一次自動更新的時間：下一個交易日的 22:40 */
+export const nextDataSlot = (holidays = {}, now = new Date()) => dataSlot(holidays, now, 1);
+
+/**
+ * Wistock 資料自動更新：已登入、沒有在更新中，且資料比最近一個交易日 22:40 還舊（或根本沒有自己的資料）就更新。
+ * 開啟程式時、每天 22:40 後、電腦隔天早上開機時都會補上，不用使用者自己按。
+ * 失敗後隔 retryMs 才再試（帳號沒權限時由呼叫端給較長的間隔），不會每分鐘狂打。
+ * @returns tick()：每分鐘呼叫一次，這次有開始更新回傳 true（不等更新跑完）
+ */
+export function createDataRefresher({ now = () => new Date(), holidays = () => ({}), enabled, busy, generated, run, retryMs = () => 30 * 60_000 }) {
+  let failedAt = 0;
+  return function tick() {
+    const at = now();
+    if (!enabled() || busy()) return false;
+    const g = Date.parse(generated() ?? '');
+    const slot = lastDataSlot(holidays(), at);
+    if (Number.isFinite(g) && (!slot || g >= slot.getTime())) return false;
+    if (failedAt && at.getTime() - failedAt < retryMs()) return false;
+    Promise.resolve(run()).then(
+      (ok) => (failedAt = ok ? 0 : now().getTime()),
+      () => (failedAt = now().getTime()),
+    );
+    return true;
+  };
+}

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import net from 'node:net';
 import { spawn, execFileSync } from 'node:child_process';
 import { ACCESS_GUIDE } from '@stocktools/kit';
 import { mockMcp, freePort, listen } from '@stocktools/kit/testing';
@@ -51,9 +52,10 @@ const OFFLINE_ENV = {
 };
 
 // config：啟動前先寫進 data/config.json（模擬使用者已經設定過）
-async function start(env = {}, args = [], { config } = {}) {
+async function start(env = {}, args = [], { config, before } = {}) {
   const dir = await sandbox();
   if (config) fs.writeFileSync(path.join(dir, 'data/config.json'), JSON.stringify(config));
+  if (before) before(dir);
   const port = await freePort();
   const home = path.join(dir, 'home');
   const proc = spawn(process.execPath, ['server.mjs', ...args], {
@@ -146,6 +148,32 @@ test('自選股增刪、更新資料、複合選股、歷史不重複', async ()
   assert.equal(t.stocks[0].group, '');
   assert.equal(fs.readFileSync(path.join(app.dir, 'data/history.jsonl'), 'utf8').trim().split('\n').length, 1);
   mock.close();
+});
+
+test('已登入時一打開就自動更新 Wistock 資料，不用按按鈕；更新完不重跑', async (ctx) => {
+  const mock = await mockMcp(tools);
+  ctx.after(() => mock.close());
+  // 模擬使用者之前已登入過：憑證檔已存在、但 data/ 只有範例資料
+  const app = await start({ WISTOCK_MCP_URL: mock.url }, [], {
+    before: (d) => {
+      const home = path.join(d, 'home');
+      fs.mkdirSync(home, { recursive: true });
+      fs.writeFileSync(path.join(home, 'oauth-127.0.0.1.json'), JSON.stringify({ tokens: { access_token: 'x', token_type: 'Bearer' } }));
+    },
+  });
+  let t = null;
+  for (let i = 0; i < 100 && !t; i++) {
+    await wait(200);
+    t = fs.existsSync(path.join(app.dir, 'data/today.json')) ? JSON.parse(fs.readFileSync(path.join(app.dir, 'data/today.json'), 'utf8')) : null;
+  }
+  assert.ok(t, '沒有按「更新資料」也要自動產生 today.json');
+  assert.equal(t.stocks.length, 2);
+  const s = await app.get('/api/status');
+  assert.equal(s.dataGenerated, t.generated);
+  assert.ok(Date.parse(s.nextAutoUpdate) > Date.now(), '狀態要附下次自動更新時間');
+  const healthCalls = mock.calls.filter((c) => c.name === 'stock_health').length;
+  await wait(1500);
+  assert.equal(mock.calls.filter((c) => c.name === 'stock_health').length, healthCalls, '資料已是最新就不再重跑');
 });
 
 test('同時多個請求只開一條 Wistock 連線（不會多開關不掉的連線）', async () => {
@@ -332,8 +360,13 @@ test('盤中解說：寫入 live-ai.json 且每段 ≤70 字', async () => {
   const ai = JSON.stringify({ choices: [{ message: { content: JSON.stringify({ gauge: '長'.repeat(100), race: '短' }) } }] });
   const llm = http.createServer((q, s) => s.end(ai));
   const llmPort = await listen(llm);
-  const app = await start({ TWSE_URL: `http://127.0.0.1:${port}/x`, LLM_BASE_URL: `http://127.0.0.1:${llmPort}/v1` }, [], { config: { liveQuotes: true } });
-  assert.equal((await app.post('/api/explain')).ok, true);
+  // 時間固定在週六：平日 09:05／13:35 後排程會自己先跑一次解說，手動那次就會撞到「解說進行中」
+  const app = await start(
+    { TWSE_URL: `http://127.0.0.1:${port}/x`, LLM_BASE_URL: `http://127.0.0.1:${llmPort}/v1`, STOCKTOOLS_NOW: '2026-12-12T10:00:00+08:00' },
+    [],
+    { config: { liveQuotes: true } },
+  );
+  assert.deepEqual(await app.post('/api/explain'), { status: 200, ok: true });
   const live = await app.get('/data/live-ai.json');
   assert.equal([...live.items.gauge].length, 70);
   assert.equal(live.items.race, '短');
@@ -382,6 +415,20 @@ test.after(async () => {
     procs.map((p) => p.exitCode !== null || p.signalCode ? null : new Promise((r) => p.on('exit', r).kill())),
   );
   dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  // 保險：還在監聽的測試用伺服器與 TCP 連線一律關掉。Windows 上偶爾會留下來，測試全部通過卻一直不結束（CI 卡到逾時）。
+  // 不動 stdout／stderr 這類管線，測試結果要靠它們回報；有清到東西就印出來，方便追查是誰沒關。
+  const leaked = [];
+  for (const h of process._getActiveHandles()) {
+    if (h instanceof net.Server && h.listening) {
+      leaked.push(`server :${h.address()?.port}`);
+      h.closeAllConnections?.();
+      h.close();
+    } else if (h instanceof net.Socket && h.remotePort && !h.destroyed) {
+      leaked.push(`socket -> :${h.remotePort}`);
+      h.destroy();
+    }
+  }
+  if (leaked.length) console.log(`# 收尾時關掉殘留的連線：${leaked.join(', ')}`);
 });
 
 test('選股策略符合很多檔：用 offset 往後翻到全部；超過上限就停下並警告', async () => {

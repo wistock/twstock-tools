@@ -17,7 +17,7 @@ import {
 import { CHECK_STEP } from './lib/access-step.mjs';
 import { buildToday, needsFirstBuild } from './lib/build.mjs';
 import { saveToday } from './lib/save.mjs';
-import { createExplainSchedule, createHolidayRefresher } from './lib/schedule.mjs';
+import { createDataRefresher, createExplainSchedule, createHolidayRefresher, nextDataSlot } from './lib/schedule.mjs';
 import { DATA_DIR, dataFile, sampleFile } from './lib/paths.mjs';
 import { FULL_MARKET_NOTICE, LIVE_NOTICE, LIVE_PANES, OFF_MESSAGE, fullMarketChoice, fullMarketOn, liveQuotesOn } from './lib/live-quotes.mjs';
 
@@ -125,12 +125,22 @@ const explainTick = createExplainSchedule({
     console.log(r.ok ? 'AI 解說已更新' : `AI 解說失敗：${r.error}`);
   },
 });
+// Wistock 資料：開啟時、每個交易日 22:40 後、隔天開機時自動更新（不等使用者按「更新資料」）
+const dataTick = createDataRefresher({
+  now,
+  holidays: () => holidays,
+  enabled: loggedIn,
+  busy: () => job.running,
+  generated: () => readJson(dataFile('today.json'), null)?.generated,
+  run: () => runBuild(),
+  // 帳號沒開通或權限不足時，重試也不會成功，拉長到 6 小時
+  retryMs: () => (accessIssue ? 6 * 3_600_000 : 30 * 60_000),
+});
 const scheduleTick = async () => {
   await refreshHolidays();
+  dataTick();
   await explainTick();
 };
-scheduleTick();
-setInterval(scheduleTick, 60_000).unref();
 
 // ── 大盤狀況（共用元件）──
 const market = createMarket({
@@ -209,11 +219,13 @@ async function runBuild() {
     saveToday(today);
     accessIssue = today.access;
     Object.assign(job, { done: new Date().toISOString(), step: '完成', warnings: today.warnings });
+    return true;
   } catch (e) {
     job.error = String(e.message || e).slice(0, 200);
     if (e.access) accessIssue = e.access;
     else if (accessCode(job.error)) accessIssue = { code: accessCode(job.error), tool: 'stock_health' };
     resetClient(true);
+    return false;
   } finally {
     job.running = false;
     if (resetPending) {
@@ -222,6 +234,9 @@ async function runBuild() {
     }
   }
 }
+// 排程在 job／runBuild 宣告之後才啟動
+scheduleTick();
+setInterval(scheduleTick, 60_000).unref();
 
 let loginState = null;
 let submitPaste = null;
@@ -344,6 +359,8 @@ function status() {
     now: Date.now(),
     login: loggedIn(),
     connected: !!client,
+    dataGenerated: today?.generated || null,
+    nextAutoUpdate: nextDataSlot(holidays, now())?.toISOString() || null,
     llm: configView().kind,
     llmLabel: config.llm?.baseUrl ? `${config.llm.model || '網址型'}` : config.llm?.cmd ? 'Claude Code' : '',
     open: OPEN,
