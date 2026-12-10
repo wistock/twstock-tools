@@ -8,6 +8,8 @@
 
 🎬 [Watch the 25-second demo, with music](demo/demo.mp4) — a real screen recording on real data; the caption under each scene names the Wistock MCP tool behind that chart.
 
+> ⚠ **An example, not a product.** Read the [disclaimer](../../DISCLAIMER.md) first — downloading or using this project means you agree to it. This is an open-source **example** of the Wistock MCP data source, shared for reference, use and modification. It is **not an official Wistock product**; Wistock does not endorse it and accepts no liability for its use. Nothing here is investment advice. The other public data sources it calls (e.g. TWSE realtime quotes) are reference code too — assess the risks, follow their terms, or swap in your own sources.
+
 ## The point: the data source
 This app is an **example**, not a product pitch. The hard part of any Taiwan-stock tool is the data — broker-branch flows, big-holder vs. retail holdings, P/E bands, monthly revenue growth, ready-made quant screens. The [Wistock MCP](https://chat.wistock.ai/mcp) serves all of that, cleaned and scored daily, with tool descriptions written for AI agents. This dashboard only uses five of its tools:
 
@@ -57,7 +59,7 @@ your LLM (optional) ────────────────────
 - Small local models may fail at tool calling; the dashboard itself builds data deterministically and only uses the LLM to write short commentary.
 
 ## Data
-Code is MIT. Data (Wistock MCP, TWSE realtime quotes) is for personal use only — no redistribution or commercial use without the provider's permission. You can replace the logo in `/admin`.
+See the [disclaimer](../../DISCLAIMER.md). Code is MIT, provided as is. Data (Wistock MCP, TWSE realtime quotes) is for personal use only — no redistribution or commercial use without the provider's permission. You can replace the logo in `/admin`.
 
 ## Contributing & license
 Recipes, chart ideas, bug reports and translations are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). [MIT](LICENSE).

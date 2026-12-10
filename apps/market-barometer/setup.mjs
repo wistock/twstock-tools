@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // 設定精靈：登入 Wistock → 選 AI → 盤中即時報價（預設不開）→ 選要不要手機看。重跑即可修改。
-import fs from 'node:fs';import path from 'node:path';import readline from 'node:readline/promises';import {askLiveQuotes} from './lib/live-quotes.mjs';
+import fs from 'node:fs';import path from 'node:path';import readline from 'node:readline/promises';import {askLiveQuotes} from './lib/live-quotes.mjs';import {askDisclaimer} from './lib/disclaimer.mjs';
 process.chdir(import.meta.dirname);
 const[maj,min]=process.versions.node.split('.').map(Number);if(maj<20||(maj==20&&min<11)){console.error('需要 Node.js 20.11 或更新版本：https://nodejs.org');process.exit(1)}
 const rl=readline.createInterface({input:process.stdin,output:process.stdout}),ask=async(q,d='')=>((await rl.question(q+(d?` [${d}]`:'')+'：')).trim()||d),CF=path.join(process.env.STOCKTOOLS_DATA_DIR?path.resolve(process.env.STOCKTOOLS_DATA_DIR):'data','config.json');let cfg={};try{cfg=JSON.parse(fs.readFileSync(CF,'utf8'))}catch{}
-console.log('\n🛠 台股晴雨表 設定精靈（約 2 分鐘，隨時可重跑）\n');
+console.log('\n🛠 台股晴雨表 設定精靈（約 2 分鐘，隨時可重跑）');
+// 第一步先講清楚：這是範例、不是官方正式產品；不同意就不寫設定檔，啟動腳本看到沒有設定檔就會停下
+if(!(await askDisclaimer(cfg,{ask,interactive:!!process.stdin.isTTY}))){console.log('\n未同意免責說明，設定精靈結束；不同意請勿使用本工具。');rl.close();process.exit(3)}
+console.log('');
 if((await ask('① 現在登入 Wistock 嗎？(y/n)','y')).toLowerCase()=='y'){try{await (await import('@stocktools/kit')).login({appName:'Market Barometer'});console.log('✅ 登入成功（憑證只存在你的電腦 ~/.stocktools/）')}catch(e){console.log('⚠ 登入失敗：'+e.message+'\n  稍後可執行 npm run login；若 Wistock 要你自行申請 client，請設定環境變數 WISTOCK_CLIENT_ID。')}}
 console.log('\n② 用哪個 AI 產生解說？\n  1) Claude Code（已安裝 claude 指令）\n  2) 本機模型 Ollama\n  3) LiteLLM／其他 OpenAI 相容服務（LM Studio、vLLM、OpenAI…）\n  4) 先跳過');
 const c=await ask('輸入數字','4');

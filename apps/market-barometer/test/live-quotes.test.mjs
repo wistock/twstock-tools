@@ -314,7 +314,11 @@ test('設定精靈（整支執行、輸入是導向進來的）：照預設不�
   assert.equal(code, 0, out);
   assert.match(out, /盤中即時報價（證交所）目前未開啟/);
   assert.match(out, /設定完成/);
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8')), { lan: false });
+  assert.match(out, /不是 Wistock 推出的正式產品/, '沒有終端機也要先顯示免責說明');
+  const cfg = JSON.parse(fs.readFileSync(path.join(dataDir, 'config.json'), 'utf8'));
+  assert.equal(cfg.disclaimer?.version, 1, '沒有終端機時視為同意（下載即同意）並記下');
+  delete cfg.disclaimer;
+  assert.deepEqual(cfg, { lan: false });
 });
 
 test.after(async () => {

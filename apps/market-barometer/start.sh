@@ -7,6 +7,10 @@ if [ ! -d ../../node_modules/@stocktools/kit ]; then
   if [ -f ../../package-lock.json ]; then (cd ../.. && npm ci --omit=dev --no-audit --no-fund)
   else (cd ../.. && npm install --omit=dev --no-audit --no-fund); fi || { echo "安裝失敗，請檢查網路後再試"; exit 1; }
 fi
-[ -f data/config.json ] || node setup.mjs
+if [ ! -f data/config.json ]; then
+  node setup.mjs
+  # 設定精靈沒完成（例如不同意免責說明）就不啟動
+  [ -f data/config.json ] || { echo "設定沒有完成，未啟動。要重新設定請再執行一次。"; exit 1; }
+fi
 export STOCKTOOLS_SUPERVISED=1
 while true; do node server.mjs "$@"; [ $? -eq 42 ] || break; done

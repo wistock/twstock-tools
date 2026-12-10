@@ -68,7 +68,11 @@ if (-not (Test-Path (Join-Path $Root 'node_modules\@stocktools\kit'))) {
   if (-not (Test-Path (Join-Path $Root 'node_modules\@stocktools\kit'))) { Stop-WithPause '安裝失敗，請檢查網路後再試' }
 }
 
-if (-not (Test-Path 'data\config.json')) { & node setup.mjs }
+if (-not (Test-Path 'data\config.json')) {
+  & node setup.mjs
+  # 設定精靈沒完成（例如不同意免責說明）就不啟動
+  if (-not (Test-Path 'data\config.json')) { Stop-WithPause '設定沒有完成，未啟動。要重新設定請再雙擊一次 start.bat' }
+}
 $env:STOCKTOOLS_SUPERVISED = '1'
 do { & node server.mjs @ServerArgs; $code = $LASTEXITCODE } while ($code -eq 42)
 Write-Host ''
