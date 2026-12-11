@@ -1,0 +1,19 @@
+{
+  "name": "tw-stock-charts",
+  "displayName": "台股圖表分析",
+  "description": "讓你自己的 AI 接上 Wistock MCP 的台股資料（健檢、本益比河流、券商分點、主力集中度、大戶羊群、64 種選股策略），一句話做出互動圖表與白話解說。圖表是資料呈現，不構成投資建議。",
+  "license": "MIT",
+  "homepage": "https://github.com/wistock/twstock-tools",
+  "keywords": [
+    "taiwan-stocks",
+    "台股",
+    "charts",
+    "echarts",
+    "mcp"
+  ],
+  "author": {
+    "name": "twstock-tools",
+    "url": "https://github.com/wistock/twstock-tools"
+  },
+  "privacyPolicyUrl": "https://chat.wistock.ai/privacy"
+}
