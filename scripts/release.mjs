@@ -9,7 +9,6 @@ export const VERSION_FILES = [
   'package.json',
   'packages/kit/package.json',
   'apps/market-barometer/package.json',
-  'apps/market-barometer/.claude-plugin/plugin.json',
   'apps/market-barometer/gemini-extension.json',
 ];
 export const CHANGELOG = 'apps/market-barometer/CHANGELOG.md';

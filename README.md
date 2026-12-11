@@ -37,9 +37,43 @@
 
 ## 三種用法，挑一種開始
 
-1. **最快：直接在 AI 裡用**。在支援遠端 MCP 的 AI 工具（例如 Claude 的連接器）加入 `https://chat.wistock.ai/mcp`，登入後直接問：「幫我健檢台積電」「最近外資在買哪個類股」「找出籌碼集中又被低估的股票」。
+1. **最快：在你自己的 AI 裡用**。Claude 使用者直接裝下方〈裝進 Claude〉的外掛「台股圖表分析」；其他支援遠端 MCP 的 AI 工具（ChatGPT 開發者模式、Cursor…）加入 `https://chat.wistock.ai/mcp`，登入後直接問：「幫我健檢台積電」「最近外資在買哪個類股」「找出籌碼集中又被低估的股票」。
 2. **寫程式：用共用元件 `@stocktools/kit`**。登入、呼叫工具、權限引導都寫好了，`npm run new-app -- my-tool` 一行就有一個能登入、能查健檢的最小網頁，見下方〈做一個新工具〉。
 3. **先看成品：跑台股晴雨表**。照下方〈直接用〉三步裝好，打開就是你自選股的每日健檢、籌碼、估值、選股儀表板。
+
+## 裝進 Claude（不用下載程式）
+
+本 repo 也是一個 Claude 外掛市集。裝「**台股圖表分析**」（`tw-stock-charts`）會一次得到 Wistock MCP 連線和 8 個出圖技能，之後我們更新，你的 Claude 也會跟著更新。
+
+**Claude 網頁版／桌面版**
+
+1. 打開 **Customize → Plugins**（<https://claude.ai/customize/plugins>），按 **Add → Add marketplace**，填 `wistock/twstock-tools`。
+2. 安裝「台股圖表分析」，到這個外掛的 **Connectors** 分頁連上 `wistock`，用你的 Wistock 帳號登入授權。
+3. 打開這個市集的 **Sync automatically**，以後有新版會自動同步。
+
+**Claude Code**
+
+```
+/plugin install tw-stock-charts --marketplace wistock/twstock-tools
+```
+
+（舊版 Claude Code 用兩行：`/plugin marketplace add wistock/twstock-tools`，再 `/plugin install tw-stock-charts@twstock-tools`。）
+裝完執行 `/mcp` 選 `wistock` 登入。要自動更新：`/plugin` → **Marketplaces** → `twstock-tools` → 開啟 auto-update；沒開的話用 `/plugin marketplace update twstock-tools` 手動更新。
+
+已經用「連接器」手動加過 `https://chat.wistock.ai/mcp` 的人，裝外掛前先移除舊的，避免同一組工具出現兩份。
+
+| 技能 | 直接這樣說 |
+|---|---|
+| 個股戰情卡 `stock-card` | 「幫我做 2330 的戰情卡」 |
+| 同業比較 `peer-compare` | 「比較台積電、聯發科、聯電近 8 季三率」 |
+| 籌碼偵探 `chip-detective` | 「台積電最近主力在買還是賣？」 |
+| 策略選股 `strategy-screen` | 「找三率三升又有投信連買的股票，畫成泡泡圖」 |
+| 族群輪動 `sector-heatmap` | 「半導體、金融、航運最近誰最強？」 |
+| 自選股體檢 `watchlist-checkup` | 「幫我看自選股今天怎樣」 |
+| ETF 比較 `etf-compare` | 「高股息 ETF 怎麼挑？」 |
+| 魔鬼代言人 `devils-advocate` | 「我想買 2330，幫我找反對理由」 |
+
+每張圖都標資料日期與「資料來源：Wistock」；圖表是資料呈現，不構成投資建議。另一個外掛 `market-barometer` 是給下方〈直接用〉的晴雨表搭配的，要先下載並啟動晴雨表。
 
 ## 直接用
 

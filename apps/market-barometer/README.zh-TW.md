@@ -68,8 +68,8 @@
 ## 安裝到各 AI（⚠ 以下平台能力可能已變動，請以官方文件為準）
 | 平台 | 方式 | 限制 |
 |---|---|---|
-| Claude Code | 以 plugin 安裝本 repo（`.claude-plugin/` + `.mcp.json` + `skills/`） | 完整功能 |
-| Claude 網頁/App | 設定 → 連接器，手動加入 `https://chat.wistock.ai/mcp` | 沒有 plugin/skill 與排程檔案；只能對話查詢，無法寫 `today.json` |
+| Claude Code | `/plugin install market-barometer --marketplace wistock/twstock-tools` | 完整功能 |
+| Claude 網頁/App | Customize → Plugins → Add marketplace `wistock/twstock-tools`，裝「台股圖表分析」 | 可對話查詢與出圖；無法寫本機 `today.json` |
 | Gemini CLI | `gemini extensions install <repo-url>`（`gemini-extension.json`） | 完整功能 |
 | Gemini 網頁 | — | 不能裝 extension，無 MCP |
 | ChatGPT | 開發者模式新增自訂 MCP 連接器（同一 URL） | 沒有本 repo 的 plugin 格式；僅對話查詢 |

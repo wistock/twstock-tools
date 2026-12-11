@@ -1,0 +1,21 @@
+{
+  "name": "twstock-tools",
+  "description": "台股小工具合輯：讓你自己的 AI 接上 Wistock MCP 的台股資料，直接分析、畫圖、跑自動化",
+  "owner": { "name": "twstock-tools", "url": "https://github.com/wistock/twstock-tools" },
+  "plugins": [
+    {
+      "name": "tw-stock-charts",
+      "source": "./plugins/tw-stock-charts",
+      "description": "不用安裝程式：連上 Wistock MCP，再用一句話叫 AI 做個股戰情卡、同業比較、籌碼偵探、策略選股、族群輪動等互動圖表",
+      "category": "finance",
+      "tags": ["taiwan-stocks", "charts", "mcp"]
+    },
+    {
+      "name": "market-barometer",
+      "source": "./apps/market-barometer",
+      "description": "搭配本機的台股晴雨表：每天盤前用 Wistock MCP 更新自選股健檢、籌碼、估值與策略選股儀表板（需先下載並啟動晴雨表）",
+      "category": "finance",
+      "tags": ["taiwan-stocks", "dashboard", "mcp"]
+    }
+  ]
+}
