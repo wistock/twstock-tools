@@ -73,3 +73,12 @@ test('圖表 skill 都要求標資料來源與日期、不給投資建議', () =
     for (const must of ['資料來源：Wistock', '資料日期', '不構成投資建議', '查不到']) assert.ok(text.includes(must), `${name} 缺「${must}」`);
   }
 });
+
+test('plugin.json 只用 Claude 認得的欄位（不認得的會在「管理市集」顯示警告）', () => {
+  const KNOWN = new Set(['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords',
+    'commands', 'agents', 'skills', 'hooks', 'mcpServers', 'outputStyles', 'lspServers', 'userConfig', 'dependencies']);
+  for (const p of market.plugins) {
+    const keys = Object.keys(read(path.join(p.source, '.claude-plugin/plugin.json')));
+    assert.deepEqual(keys.filter((k) => !KNOWN.has(k)), [], p.name);
+  }
+});
