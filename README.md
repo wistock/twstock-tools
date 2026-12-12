@@ -47,8 +47,11 @@
 
 **Claude 網頁版／桌面版**
 
-1. 打開 **Customize → Plugins**（<https://claude.ai/customize/plugins>），按 **Add → Add marketplace**，填 `wistock/twstock-tools`。
-2. 安裝「台股圖表分析」，到這個外掛的 **Connectors** 分頁連上 `wistock`，用你的 Wistock 帳號登入授權。
+1. 打開 Claude（網頁版或桌面版畫面相同），左邊選單按 **外掛程式（Plugins）** → 右上 **新增** → **新增市集** → **從存放庫新增**，輸入 `wistock/twstock-tools`，選「使用」後按 **同步**。
+2. 點「台股圖表分析」→ **新增**，再按 `wistock` 那一列的 **連接**。跳出「新增自訂連接器」設定視窗時不用改，往下捲按 **新增**；接著登入 Wistock，按「同意並連線」。
+3. 開新對話說「幫我做台積電 2330 的個股戰情卡」。第一次會問能不能使用 Wistock 的工具，按 **一律允許**。
+
+Claude 免費版也能用：外掛帶的連線不佔免費版「自訂連接器」只能 1 個的名額（實測已有其他自訂連接器時照樣能裝）。免費版用量有限，連續做幾張大圖後可能要等幾小時。
 3. 打開這個市集的 **Sync automatically**，以後有新版會自動同步。
 
 **Claude Code**
@@ -79,7 +82,7 @@
 
 ### 1. 取得程式（二選一）
 
-- **下載壓縮檔（建議）**：到本專案 GitHub 頁面右側的 **Releases**，下載最新版的 `twstock-tools-v<版本>.zip`，解壓縮到任一資料夾（路徑有中文也可以）。
+- **下載壓縮檔（建議）**：[**按這裡下載最新版 twstock-tools.zip**](https://github.com/wistock/twstock-tools/releases/latest/download/twstock-tools.zip)（也可到右側 **Releases** 找各版本），解壓縮到任一資料夾（路徑有中文也可以），進入 `twstock-tools/apps/market-barometer/`。
 - **用 git**：`git clone <本專案的 GitHub 網址>`；之後要更新就在資料夾裡執行 `git pull`。
 
 整個資料夾都要保留（`apps/` 會用到 `packages/` 裡的共用元件），不要只拿出 `apps/market-barometer`。

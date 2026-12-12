@@ -45,3 +45,11 @@ test('Release 壓縮檔附上 DISCLAIMER.md（README 開頭連到它，下載的
   assert.match(archive, /\bDISCLAIMER\.md\b/);
   assert.match(archive, /\bLICENSE\b/);
 });
+
+test('Release 同時附固定檔名 twstock-tools.zip（教學頁的下載鈕用 releases/latest/download/twstock-tools.zip）', () => {
+  for (const f of ['.github/workflows/release.yml', `${APP}/publish-workflows/release.yml`]) {
+    const t = read(f);
+    assert.match(t, /cp "twstock-tools-\$\{GITHUB_REF_NAME\}\.zip" twstock-tools\.zip/, f);
+    assert.match(t, /files: "twstock-tools\*\.zip"/, f);
+  }
+});
