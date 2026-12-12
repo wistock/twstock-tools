@@ -42,5 +42,7 @@ jobs:
           test -s notes.md || { echo "CHANGELOG 沒有 [${VER}] 段落"; exit 1; }
           git archive --format=zip --prefix=twstock-tools/ -o "twstock-tools-${GITHUB_REF_NAME}.zip" HEAD \
             package.json package-lock.json LICENSE README.md DISCLAIMER.md packages apps/market-barometer scripts templates
+          # 固定檔名的副本：releases/latest/download/twstock-tools.zip 永遠指向最新版（教學頁與 README 的下載鈕用它）
+          cp "twstock-tools-${GITHUB_REF_NAME}.zip" twstock-tools.zip
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
-        with: {body_path: notes.md, files: "twstock-tools-*.zip"}
+        with: {body_path: notes.md, files: "twstock-tools*.zip"}
