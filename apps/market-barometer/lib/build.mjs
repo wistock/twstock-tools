@@ -24,23 +24,25 @@ export function parse(name,code,h,c,v,g){
 const TH={財報:[['KeyRatesContGrow',2],['RevYoYContGrow',2],['RoeGrow',1.5],['EPSQoQGrow',1.5],['GrossProfitGrow',1]],籌碼:[['MajorHoldContBuy',2],['FIIITrustContBuy',2],['InstBuyRetailSell',2],['MajorBuyLambSell',1.5],['MajorVsRetailContBuy',1.5]],價量:[['SMABullAlign',1],['PriceNewRecord',1],['BeatMktContinues',1]],估值:[['PERUnderEst',1.5],['PBRUnderEst',1]]},
 WN=[['BBandOverbought','股價短線過熱（布林通道超買）',2],['FakeFII','疑似假外資買進',3],['PartyPledgeInc','內部人設質增加',1.5],['RetailCountSurge','散戶人數暴增',1.5],['DayTradeHighFreq','當沖比率偏高',1],['DaysTradeBrkBuy','隔日沖券商介入',1]];
 // run_strategy 一次只回 20 檔（符合檔數另外標示）；用 offset 往後翻，最多翻 PAGE_CAP 頁（每頁都會扣點，不無限翻）。
-const PAGE=20,PAGE_CAP=3;
-async function runAll(m,key){const list=[];let matched=0;
- for(let i=0;i<PAGE_CAP;i++){const r=await call(m,'run_strategy',{trick_key:key,...(list.length?{offset:list.length}:{})}),got=arr(r['清單']);list.push(...got);matched=+r['符合檔數']||list.length;if(!got.length||list.length>=matched)break}
- return{list,matched}}
+// 有些策略是資料來源只提供前 N 檔（回覆會寫「資料只提供前 N 檔」，往後翻只會拿到空清單）：這種不再翻，標成 sourceCut。
+const PAGE=20,PAGE_CAP=3,SOURCE_CUT=/資料只提供前\s*\d+\s*檔/;
+async function runAll(m,key){const list=[];let matched=0,sourceCut=false;
+ for(let i=0;i<PAGE_CAP;i++){const r=await call(m,'run_strategy',{trick_key:key,...(list.length?{offset:list.length}:{})}),got=arr(r['清單']);list.push(...got);matched=+r['符合檔數']||list.length;if(list.length>=matched)break;if(SOURCE_CUT.test(JSON.stringify(r))||!got.length){sourceCut=true;break}}
+ return{list,matched,sourceCut}}
 // 權限不足（未開通／級別不含）不能只變成「少幾檔」：收集起來讓畫面顯示取得權限的引導。
 const noteAccess=(list,e)=>{if(e?.needAccess)list.push(e)};
 export const accessOf=e=>e?{code:e.code,tool:e.tool}:null;
 export async function smartPicks(m,wl,log=()=>{},warnings=[],progress=()=>{},accessErrors=[]){
  const failed=[];
  const meta=Object.fromEntries(arr(await call(m,'list_strategies')).map(x=>[x.trick_key,x])),jobs=[...Object.entries(TH).flatMap(([t,l])=>l.map(([k,w])=>({k,w,t}))),...WN.map(([k,n,w])=>({k,w:-w,t:'警示',n}))],C=new Map();let d=0;
- const cut=[];
+ const cut=[],sourceCut=[];
  progress({phase:'選股策略',done:0,total:jobs.length});
  await pool(jobs,4,async j=>{log(`選股策略 ${d+1}/${jobs.length}`);let r;try{r=await runAll(m,j.k)}catch(e){failed.push(e);noteAccess(accessErrors,e);return}finally{progress({phase:'選股策略',done:++d,total:jobs.length})}
-  if(r.matched>r.list.length)cut.push(j.k);
+  if(r.sourceCut)sourceCut.push(`${meta[j.k]?.['策略']||j.k}（${r.list.length}／${r.matched} 檔）`);else if(r.matched>r.list.length)cut.push(j.k);
   for(const s of r.list){const c=C.get(s['股號'])||{code:s['股號'],name:s['股名'],sector:s['類股'],price:parseFloat(s['收盤價']),raw:0,themes:new Set(),why:[],warn:[]};c.raw+=j.w;
    if(j.t==='警示')c.warn.push(j.n);else{c.themes.add(j.t);c.why.push({theme:j.t,name:meta[j.k]?.['策略']||j.k,desc:meta[j.k]?.['說明']||''})}C.set(c.code,c)}});
  if(failed.length)warnings.push(`智能選股共查 ${jobs.length} 個策略，其中 ${failed.length} 個查詢失敗，入選名單可能不完整（原因：${failed[0].message.slice(0,60)}）`);
+ if(sourceCut.length)warnings.push(`智能選股有 ${sourceCut.length} 個策略（${sourceCut.join('、')}）資料來源只提供前面一部分，後面的股票翻頁也拿不到，這些策略的命中數可能偏少`);
  if(cut.length)warnings.push(`智能選股共查 ${jobs.length} 個策略，其中 ${cut.length} 個符合的股票很多，每個策略只取前 ${PAGE_CAP*PAGE} 檔，排在後面的股票沒算到，入選名單與命中數可能偏少`);
  const inW=new Set(wl.map(x=>x.code)),cand=[...C.values()].filter(c=>c.themes.size>=2&&(c.themes.has('財報')||c.themes.has('籌碼'))&&c.raw>0).sort((a,b)=>b.raw-a.raw).slice(0,10);
  const noHealth=[];

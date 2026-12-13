@@ -452,6 +452,38 @@ test('選股策略符合很多檔：用 offset 往後翻到全部；超過上限
   mock.close();
 });
 
+test('資料來源只提供前 20 檔的策略：看到說明就不再翻頁，警示寫明是資料來源截斷、列出策略名與取得檔數', async () => {
+  const total = { KeyRatesContGrow: 64, RoeGrow: 50, SMABullAlign: 45 };
+  const name = { KeyRatesContGrow: '三率三升', RoeGrow: 'ROE成長', SMABullAlign: '多頭排列' };
+  const row = (i) => ({ 股號: String(3000 + i), 股名: `股${i}`, 收盤價: '10元' });
+  const mock = await mockMcp({
+    list_strategies: () => ({ result: Object.keys(total).map((k) => ({ 策略: name[k], trick_key: k, 說明: k })) }),
+    run_strategy: (a) => {
+      const k = a.trick_key, off = a.offset || 0;
+      if (!total[k]) return { 符合檔數: 0, 清單: [] };
+      // 三率三升：第一頁就寫明只提供前 20 檔；ROE成長：沒寫，但往後翻是空的
+      if (k === 'KeyRatesContGrow') return { 符合檔數: 64, 說明: '資料只提供前 20 檔（此策略共 64 檔符合）', 清單: off ? [] : Array.from({ length: 20 }, (_, i) => row(i)) };
+      if (k === 'RoeGrow') return { 符合檔數: 50, 清單: off ? [] : Array.from({ length: 20 }, (_, i) => row(100 + i)) };
+      return { 符合檔數: 45, 清單: Array.from({ length: Math.min(20, 45 - off) }, (_, i) => row(200 + off + i)) };
+    },
+    stock_health: (a) => ({ 股票: a.stock, 健檢日期: '2026/12/4', 總分: '17/30', 面向: [{ 面向: '籌碼面', 分數: '6/10' }, { 面向: '技術面', 分數: '2/10' }, { 面向: '基本面', 分數: '9/10' }], 總評: 'x' }),
+  });
+  const warnings = [];
+  const client = await connect({ url: mock.url, appName: 'test' });
+  await smartPicks(client, [], () => {}, warnings);
+  const calls = (k) => mock.calls.filter((c) => c.name === 'run_strategy' && c.args.trick_key === k).map((c) => c.args.offset ?? 0);
+  assert.deepEqual(calls('KeyRatesContGrow'), [0], '寫明只提供前 N 檔就不再花點數翻頁');
+  assert.deepEqual(calls('RoeGrow'), [0, 20], '沒寫明時翻一次發現是空的就停');
+  assert.deepEqual(calls('SMABullAlign'), [0, 20, 40], '一般策略照常翻完');
+  const src = warnings.filter((w) => /資料來源只提供前面一部分/.test(w));
+  assert.equal(src.length, 1, warnings.join('\n'));
+  assert.match(src[0], /三率三升（20／64 檔）/);
+  assert.match(src[0], /ROE成長（20／50 檔）/);
+  assert.ok(!warnings.some((w) => /只取前 60 檔/.test(w)), '資料來源截斷不能誤報成我們自己只取前 60 檔');
+  await client.close();
+  mock.close();
+});
+
 test('自選股看盤：補價、走勢紀錄、前端檔案送得出來', async () => {
   const rows = [{ c: '2330', d: '20261209', z: '-', y: '2130', v: '14672', b: '2115_2110_', g: '1_1_', f: '1_1_', t: '12:56:30' }];
   const mis = http.createServer((req, res) => res.end(JSON.stringify({ msgArray: rows })));
