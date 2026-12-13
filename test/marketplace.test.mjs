@@ -82,3 +82,22 @@ test('plugin.json 只用 Claude 認得的欄位（不認得的會在「管理市
     assert.deepEqual(keys.filter((k) => !KNOWN.has(k)), [], p.name);
   }
 });
+
+test('每個 plugin 在市集上顯示中文名稱（Claude 不支援依語系切換，只能給一個）', () => {
+  for (const p of market.plugins) {
+    const manifest = read(path.join(p.source, '.claude-plugin/plugin.json'));
+    for (const dn of [p.displayName, manifest.displayName]) assert.match(dn ?? '', /\p{Script=Han}/u, `${p.name}：displayName 要是中文`);
+    assert.equal(p.displayName, manifest.displayName, `${p.name}：市集與 plugin.json 的 displayName 要一致`);
+  }
+});
+
+test('會跑選股策略的 skill 都要求避開只給前 N 檔的策略', () => {
+  for (const p of market.plugins) {
+    const dir = path.join(ROOT, p.source, 'skills');
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      const text = fs.readFileSync(path.join(dir, name, 'SKILL.md'), 'utf8');
+      if (/run_strateg/.test(text)) assert.match(text, /資料只提供前 N 檔/, `${p.name}/${name}`);
+    }
+  }
+});
