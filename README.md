@@ -70,7 +70,8 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 | 個股戰情卡 `stock-card` | 「幫我做 2330 的戰情卡」 |
 | 同業比較 `peer-compare` | 「比較台積電、聯發科、聯電近 8 季三率」 |
 | 籌碼偵探 `chip-detective` | 「台積電最近主力在買還是賣？」 |
-| 策略選股 `strategy-screen` | 「找三率三升又有投信連買的股票，畫成泡泡圖」 |
+| AI 智慧選股 `daily-picks` | 「幫我整理下一個交易日值得觀察的股票」 |
+| 策略選股 `strategy-screen` | 「找 EPS 連續成長又有投信連買的股票，畫成泡泡圖」 |
 | 族群輪動 `sector-heatmap` | 「半導體、金融、航運最近誰最強？」 |
 | 自選股體檢 `watchlist-checkup` | 「幫我看自選股今天怎樣」 |
 | ETF 比較 `etf-compare` | 「高股息 ETF 怎麼挑？」 |
