@@ -13,6 +13,8 @@ const tracked = gitFiles(ROOT);
 const SCANNED = (tracked || []).filter((f) => f !== 'CLAUDE.md').filter(
   (f) => f.endsWith('.md') || path.basename(f) === '.mcp.json' || path.basename(f) === 'gemini-extension.json' || /(^|\/)artifact\/[^/]+\.html$/.test(f),
 );
+// 官網的圖文教學頁（給人看的網頁，不是 MCP 端點），網址只准這一種寫法
+const GUIDE_URL = 'https://www.wistock.ai/mcp/?src=dev';
 const URL_RE = /https?:\/\/[^\s"'`<>()\]]*wistock\.ai\/mcp[^\s"'`<>()\]]*/g;
 
 test('有掃到該掃的檔案', (t) => {
@@ -25,7 +27,7 @@ test('有掃到該掃的檔案', (t) => {
 test('文件、plugin 設定、artifact 裡的 Wistock MCP 網址都等於 DEFAULT_MCP_URL', (t) => {
   if (!tracked) return t.skip(NO_GIT);
   const wrong = SCANNED.flatMap((f) =>
-    [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(URL_RE)].map((m) => m[0]).filter((u) => u !== DEFAULT_MCP_URL).map((u) => `${f}：${u}`),
+    [...fs.readFileSync(path.join(ROOT, f), 'utf8').matchAll(URL_RE)].map((m) => m[0]).filter((u) => u !== DEFAULT_MCP_URL && u !== GUIDE_URL).map((u) => `${f}：${u}`),
   );
   assert.deepEqual(wrong, [], `應為 ${DEFAULT_MCP_URL}`);
 });
