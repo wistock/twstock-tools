@@ -20,7 +20,10 @@ description: 籌碼偵探：用 Wistock 的籌碼集中度、主力買賣超、�
 
 1. **只用 Wistock MCP 回傳的數字**。查不到、權限不足或工具失敗，就照實寫「查不到」並說明原因，不要估、不要補、不要用記憶中的數字。帳號還沒開通時，請使用者到 https://www.wistock.ai/mcp/?src=dev 按「開通」開始 30 天免費體驗（每個帳號一次）；已體驗過或級別不足，請洽 Wistock 官方 LINE `@wistock`。
 2. **每張圖、每個數字都標資料日期**（工具回傳的資料日期／期別）。週資料（大戶、羊群）要跟上一週比，不是跟前一天比。
-3. **出圖**：做成單一 HTML 檔，用 ECharts（`https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js`）。
+3. **出圖**：做成單一 HTML 檔。先判斷這個環境能不能載入外部程式庫，再選畫法：
+   - **能載入**（claude.ai 的 HTML artifact、用瀏覽器打開的 HTML 檔）：用 ECharts（`https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js`）。
+   - **不能載入、不確定，或試過圖是空白的**（例如 Meta Muse，其他 AI 也可能有同樣限制）：直接用內嵌 SVG 畫同樣的圖，不載入任何外部程式、字型或圖片。先定好座標軸的最小值與最大值，把每個數字換算成座標後直接寫進 SVG，頁面不執行 JavaScript 也看得到圖；軸要有刻度與單位，每個資料點加 `<title>` 顯示日期與數值。
+   - 兩種畫法的圖表種類、數字、標題和解說都要一樣。不要因為不能用 ECharts 就省略圖或只給表格，也不要用 AI 生圖功能畫圖表（數字會失真）。
    - 在 claude.ai 網頁版、桌面版、手機 App：做成 HTML artifact。
    - 在 Claude Code 等有檔案系統的環境：寫到目前資料夾 `stock-charts/<主題>-<YYYYMMDD>.html`，告訴使用者用瀏覽器打開。
    - 深色背景、台股慣例**紅漲綠跌**、手機寬度也能看；每張圖的標題直接寫結論，圖下用兩三句白話說它在講什麼。
