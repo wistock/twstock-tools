@@ -54,7 +54,7 @@ your LLM (optional) ────────────────────
 
 ## Honest notes
 - **Not investment advice.** Wistock data updates after the close; realtime quotes come from TWSE's unofficial public endpoint and may change.
-- A **Wistock account** is required. If your account lacks MCP access, the app shows how to request it via Wistock's official LINE account (`@wistock`).
+- A **Wistock account** is required. If your account lacks MCP access, you can [start a free 30-day trial](https://chat.wistock.ai/invite/mcp?code=WMCP-DEV&utm_source=github&utm_medium=developer&utm_campaign=mcp-invite-2701) (once per account); for anything else, contact Wistock's official LINE account (`@wistock`).
 - Verified with simulated services (`npm test`). **Real-world reports welcome** — especially Windows, macOS, Docker and autostart, which I could not test on real machines.
 - Small local models may fail at tool calling; the dashboard itself builds data deterministically and only uses the LLM to write short commentary.
 
