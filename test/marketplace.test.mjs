@@ -74,6 +74,19 @@ test('圖表 skill 都要求標資料來源與日期、不給投資建議', () =
   }
 });
 
+test('圖表 skill 在不能載入外部程式庫的環境（例如 Muse）要改用內嵌 SVG，版面不綁定單一圖表套件', () => {
+  const dir = path.join(ROOT, 'plugins/tw-stock-charts/skills');
+  const rules = new Set();
+  for (const name of fs.readdirSync(dir)) {
+    const text = fs.readFileSync(path.join(dir, name, 'SKILL.md'), 'utf8');
+    const [body, common] = text.split('## 共同規則');
+    for (const must of ['內嵌 SVG', '不載入任何外部程式', '不要用 AI 生圖功能']) assert.ok(common.includes(must), `${name} 缺「${must}」`);
+    assert.doesNotMatch(body, /echarts/i, `${name}：版面指定 ECharts，會蓋掉 SVG 備援`);
+    rules.add(common);
+  }
+  assert.equal(rules.size, 1, '每個 skill 的共同規則要逐字相同');
+});
+
 test('plugin.json 只用 Claude 認得的欄位（不認得的會在「管理市集」顯示警告）', () => {
   const KNOWN = new Set(['name', 'displayName', 'version', 'description', 'author', 'homepage', 'repository', 'license', 'keywords',
     'commands', 'agents', 'skills', 'hooks', 'mcpServers', 'outputStyles', 'lspServers', 'userConfig', 'dependencies']);

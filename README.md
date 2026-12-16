@@ -46,7 +46,7 @@
 
 ## 裝進 Claude（不用下載程式）
 
-本 repo 也是一個 Claude 外掛市集。裝「**台股圖表分析**」（`tw-stock-charts`）會一次得到 Wistock MCP 連線和 8 個出圖技能，之後我們更新，你的 Claude 也會跟著更新。
+本 repo 也是一個 Claude 外掛市集。裝「**台股圖表分析**」（`tw-stock-charts`）會一次得到 Wistock MCP 連線和 9 個出圖技能，之後我們更新，你的 Claude 也會跟著更新。
 
 **Claude 網頁版／桌面版**
 
@@ -80,7 +80,7 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 | ETF 比較 `etf-compare` | 「高股息 ETF 怎麼挑？」 |
 | 魔鬼代言人 `devils-advocate` | 「我想買 2330，幫我找反對理由」 |
 
-每張圖都標資料日期與「資料來源：Wistock」；圖表是資料呈現，不構成投資建議。另一個外掛 `market-barometer` 是給下方〈直接用〉的晴雨表搭配的，要先下載並啟動晴雨表。
+每張圖都標資料日期與「資料來源：Wistock」；圖表是資料呈現，不構成投資建議。圖表預設用 ECharts 畫；AI 的環境不能載入外部程式庫時（例如 Meta Muse），技能會改用內嵌 SVG 畫同樣的圖。另一個外掛 `market-barometer` 是給下方〈直接用〉的晴雨表搭配的，要先下載並啟動晴雨表。
 
 ## 直接用
 
