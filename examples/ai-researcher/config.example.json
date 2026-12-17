@@ -1,0 +1,9 @@
+{
+  "strategies": ["MajorBrkTopNContBuy", "HighWinBrokerNetBuyRank", "TopProfitBrokerNetBuyRank"],
+  "min_hits": 2,
+  "global_filters": [{"欄位": "市值", "op": "gt", "值": 0}],
+  "top_n": 5,
+  "notify_when_empty": true,
+  "db": "researcher.db",
+  "out": "out"
+}

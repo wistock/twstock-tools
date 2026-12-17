@@ -1,0 +1,4 @@
+config.json
+researcher.db
+out/
+.env

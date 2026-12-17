@@ -79,6 +79,19 @@ def is_code(text):
     return isinstance(text, str) and re.fullmatch(r"[0-9A-Z]{4,8}", text, re.ASCII) is not None
 
 
+def check_strategy_settings(cfg):
+    """檢查 strategies／min_hits／global_filters 三個欄位；其他範例（例如 ai-researcher）也用同一份規則。"""
+    strategies = cfg["strategies"]
+    if (not isinstance(strategies, list) or len(strategies) < 2 or len(set(strategies)) != len(strategies)
+            or not all(isinstance(s, str) and re.fullmatch(r"[A-Za-z0-9_]+", s) for s in strategies)):
+        raise ValueError("strategies 要是至少 2 個、不重複的 trick_key（run_strategies 不接受單一策略）")
+    if not isinstance(cfg["min_hits"], int) or isinstance(cfg["min_hits"], bool) or not 1 <= cfg["min_hits"] <= len(strategies):
+        raise ValueError(f"min_hits 要是 1 到 {len(strategies)} 的整數")
+    gf = cfg["global_filters"]
+    if gf is not None and not (isinstance(gf, list) and all(isinstance(c, dict) and {"欄位", "op", "值"} <= set(c) for c in gf)):
+        raise ValueError('global_filters 要是條件陣列，例如 [{"欄位": "市場別", "op": "eq", "值": "上市"}]，或不填（null）')
+
+
 def load_config(path=None):
     """讀設定檔。沒指定、也沒有 config.json 時用內建預設。設定不合理就丟 ValueError，不偷偷改。"""
     cfg = dict(DEFAULT_CONFIG)
@@ -92,15 +105,7 @@ def load_config(path=None):
         if not isinstance(loaded, dict):
             raise ValueError(f"設定檔要是 JSON 物件：{file}")
         cfg.update(loaded)
-    strategies = cfg["strategies"]
-    if (not isinstance(strategies, list) or len(strategies) < 2 or len(set(strategies)) != len(strategies)
-            or not all(isinstance(s, str) and re.fullmatch(r"[A-Za-z0-9_]+", s) for s in strategies)):
-        raise ValueError("strategies 要是至少 2 個、不重複的 trick_key（run_strategies 不接受單一策略）")
-    if not isinstance(cfg["min_hits"], int) or isinstance(cfg["min_hits"], bool) or not 1 <= cfg["min_hits"] <= len(strategies):
-        raise ValueError(f"min_hits 要是 1 到 {len(strategies)} 的整數")
-    gf = cfg["global_filters"]
-    if gf is not None and not (isinstance(gf, list) and all(isinstance(c, dict) and {"欄位", "op", "值"} <= set(c) for c in gf)):
-        raise ValueError('global_filters 要是條件陣列，例如 [{"欄位": "市場別", "op": "eq", "值": "上市"}]，或不填（null）')
+    check_strategy_settings(cfg)
     bench = cfg["benchmark"]
     if not isinstance(bench, dict) or not is_code(bench.get("code")) or not isinstance(bench.get("name"), str):
         raise ValueError('benchmark 要寫成 {"code": "0050", "name": "元大台灣50"}')
