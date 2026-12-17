@@ -10,6 +10,7 @@
 
 函式一覽（欄位表在 README）：
     check()                              連線檢查；沒登入或沒權限時，錯誤訊息就是該怎麼做
+    lookup(stock)                        股號與股名（圖標題用）
     price(stock, recent=122)             日 K
     financials(stock, statement, recent) 財報（損益／資產負債／現金流量）
     chart(stock, option)                 一張線圖的數列（獲利能力、法人買賣超、營收…）
@@ -476,6 +477,14 @@ def _with_attrs(df, **attrs):
     return df
 
 
+def parse_lookup(payload):
+    tool = "stock_snapshot"
+    info = _need_dict(tool, payload).get("個股")
+    if not isinstance(info, dict) or not isinstance(info.get("名稱"), str) or not info["名稱"].strip():
+        _fail(tool, "查不到這檔股票（沒有「個股」名稱）", payload)
+    return {"code": _check_code(tool, info.get("股號")), "name": info["名稱"].strip()}
+
+
 HEALTH_COLUMNS = ["facet", "score", "max_score", "strength"]
 
 
@@ -511,6 +520,11 @@ async def check():
     except wc.LoginRequired:
         raise wc.LoginRequired(f"還沒登入，或登入已失效。請在終端機執行：{LOGIN_HINT}，登入後回來重新執行這一格。") from None
     return f"已連線 {wc.MCP_URL}；最新資料日期 {df.attrs['data_date']}"
+
+
+async def lookup(stock):
+    """股名或股號 → {"code": "2330", "name": "台積電"}。價格、籌碼的表本身不帶股名，畫圖要標是哪一檔時用。查不到丟 WistockDataError。"""
+    return parse_lookup(await _call("stock_snapshot", {"stock": _check_stock(stock)}))
 
 
 async def price(stock, recent=122):
@@ -663,7 +677,7 @@ async def health(stock):
 
 # ───────────────────────── 同步版（給一般 .py） ─────────────────────────
 
-_ASYNC_API = ("check", "price", "financials", "chart", "compare_charts", "broker_table", "rank", "strategies", "strategy", "health")
+_ASYNC_API = ("check", "lookup", "price", "financials", "chart", "compare_charts", "broker_table", "rank", "strategies", "strategy", "health")
 
 
 class _Sync:

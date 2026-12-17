@@ -39,6 +39,7 @@ class StyleTests(unittest.TestCase):
         self.assertEqual((zh.t("成交量", "Volume"), en.t("成交量", "Volume")), ("成交量", "Volume"))
         self.assertEqual((zh.stock("2330", "台積電"), en.stock("2330", "台積電")), ("台積電", "2330"))
         self.assertEqual(zh.stock("2330", ""), "2330")
+        self.assertEqual((zh.label("2330", "台積電"), en.label("2330", "台積電"), zh.label("2330", "")), ("台積電（2330）", "2330", "2330"))
 
     def test_stamp_text_names_source_and_date(self):
         zh, en = chart_style.Style("f"), chart_style.Style(None)

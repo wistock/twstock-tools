@@ -4,6 +4,7 @@
     st = chart_style.setup()                 # 印出用了哪個字型；指定字型：setup("Microsoft JhengHei") 或環境變數 WISTOCK_FONT
     ax.set_title(st.t("近 8 季毛利率", "Gross margin, last 8 quarters"))
     ax.plot(x, y, label=st.stock("2330", "台積電"))   # 沒有中文字型時標籤改用股號
+    fig.suptitle(st.label("2330", "台積電"))  # 單檔圖的總標題：台積電（2330）；沒有中文字型時是 2330
     st.stamp(fig, df)                        # 圖底標「資料來源：Wistock｜資料日期：…」
 
 這個檔案載入時不需要 matplotlib；只有 setup() 會用到它。
@@ -42,6 +43,10 @@ class Style:
 
     def stock(self, code, name):
         return name if self.cjk and name else code
+
+    def label(self, code, name):
+        """圖的總標題用：有中文字型是「台積電（2330）」，沒有就只有股號。"""
+        return f"{name}（{code}）" if self.cjk and name else code
 
     def stamp(self, fig, *data, note=""):
         """在圖的左下角標資料來源與資料日期。data 可以放幾個 DataFrame（讀 attrs）或日期字串；日期不只一個時全部列出。"""
