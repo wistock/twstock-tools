@@ -42,6 +42,14 @@ class Rules(unittest.TestCase):
         for must in ("資料來源：Wistock", "資料日期 2026-12-16", "不是投資建議", "<svg"):
             self.assertIn(must, page)
 
+    def test_bad_dates_never_reach_files_or_page(self):
+        for bad in ("../../x", "2026-13-01", "<b>", "", None, 20261216, "2026-12-16\n"):
+            self.assertFalse(d.is_day(bad), bad)
+            with self.assertRaises(ValueError):
+                d.save([], bad, "unused")
+        r = d.analyze(sample({"<script>": 1, "2026-12-16": 2}, {}))
+        self.assertEqual(list(r["主力"]), ["2026-12-16"])
+
     def test_save_writes_csv_and_html(self):
         with tempfile.TemporaryDirectory() as t:
             d.save([d.analyze(sample({"2026-12-16": 5}, {"2026-12-16": 1}))], "2026-12-16", t)

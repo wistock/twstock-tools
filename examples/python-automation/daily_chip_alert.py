@@ -10,8 +10,10 @@
 資料約晚上 10:30 更新完，建議排在交易日 23:00。內容是資料整理，不是投資建議。
 """
 import csv
+import datetime
 import html
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -21,11 +23,21 @@ STREAK_DAYS = 3        # 主力連續同方向幾天才提醒
 CONCENTRATION_MOVE = 3  # 5 日集中度一天變動幾個百分點才提醒
 
 
+def is_day(text):
+    """只接受 2026-12-16 這種真的日期：日期會變成檔名與網頁內容，不能照單全收。"""
+    if not isinstance(text, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", text, re.ASCII):
+        return False
+    try:
+        return bool(datetime.date.fromisoformat(text))
+    except ValueError:
+        return False
+
+
 def series(data, name):
     """取出一條「日期 → 數字」。找不到就回空的，不拿別條代替。"""
     for s in data.get("圖表數列") or []:
         if s.get("圖表") == name and isinstance(s.get("數列"), dict):
-            return {d: float(v) for d, v in sorted(s["數列"].items()) if v is not None}
+            return {d: float(v) for d, v in sorted(s["數列"].items()) if v is not None and is_day(d)}
     return {}
 
 
@@ -125,6 +137,8 @@ section{{border-top:2px solid #1f3a5f;padding:14px 0 20px}}h2{{margin:0}}small{{
 
 
 def save(rows, day, out=None):
+    if not is_day(day):
+        raise ValueError(f"資料日期格式不對：{day!r}")
     out = Path(out or REPORTS)
     out.mkdir(parents=True, exist_ok=True)
     with open(out / f"{day}.csv", "w", newline="", encoding="utf-8-sig") as f:
@@ -152,8 +166,8 @@ async def main(argv):
         for s in stocks:  # 一檔一檔查，不要同時大量發送
             try:
                 data = await call(client, "stock_angle", {"stock": s, "facet": "籌碼"})
-                if not isinstance(data, dict) or not data.get("資料日期"):
-                    raise RuntimeError("回傳內容沒有資料日期")
+                if not isinstance(data, dict) or not is_day(data.get("資料日期")):
+                    raise RuntimeError("回傳內容沒有正確的資料日期")
                 rows.append(analyze(data))
             except RuntimeError as e:
                 failed.append(f"{s}：{e}")
