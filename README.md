@@ -38,11 +38,12 @@
 - **使用權限**：依 Wistock 會員級別開放；工具清單與內容以實際連線看到的為準。還沒開通的帳號，可以先[開通 30 天免費體驗](https://chat.wistock.ai/invite/mcp?code=WMCP-DEV&utm_source=github&utm_medium=developer&utm_campaign=mcp-invite-2701)（每個帳號一次）；體驗過或有其他問題，請洽 [Wistock 官方 LINE `@wistock`](https://line.me/R/ti/p/%40wistock)。
 - **資料時間**：盤後資料，每天收盤後更新；**不含盤中即時報價**。
 
-## 三種用法，挑一種開始
+## 四種用法，挑一種開始
 
 1. **最快：在你自己的 AI 裡用**。Claude 使用者直接裝下方〈裝進 Claude〉的外掛「台股圖表分析」；其他支援遠端 MCP 的 AI 工具（ChatGPT 開發者模式、Cursor…）加入 `https://chat.wistock.ai/mcp`，登入後直接問：「幫我健檢台積電」「最近外資在買哪個類股」「找出籌碼集中又被低估的股票」。
 2. **寫程式：用共用元件 `@stocktools/kit`**。登入、呼叫工具、權限引導都寫好了，`npm run new-app -- my-tool` 一行就有一個能登入、能查健檢的最小網頁，見下方〈做一個新工具〉。
-3. **先看成品：跑台股晴雨表**。照下方〈直接用〉三步裝好，打開就是你自選股的每日健檢、籌碼、估值、選股儀表板。
+3. **排程自動跑：用 Python**。原本就在接 API 抓資料的人，看 [`examples/python-automation`](examples/python-automation/README.md)：登入一次，之後每天自動查、有變化才通知，不需要 AI。
+4. **先看成品：跑台股晴雨表**。照下方〈直接用〉三步裝好，打開就是你自選股的每日健檢、籌碼、估值、選股儀表板。
 
 ## 裝進 Claude（不用下載程式）
 
@@ -65,6 +66,12 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 
 （舊版 Claude Code 用兩行：`/plugin marketplace add wistock/twstock-tools`，再 `/plugin install tw-stock-charts@twstock-tools`。）
 裝完執行 `/mcp` 選 `wistock` 登入。要自動更新：`/plugin` → **Marketplaces** → `twstock-tools` → 開啟 auto-update；沒開的話用 `/plugin marketplace update twstock-tools` 手動更新。
+
+**只想要連線、不要技能**：改裝 `wistock-mcp`，裡面只有 Wistock MCP 的雲端連線，其他都不加。已經裝「台股圖表分析」的人不用再裝，那個外掛已包含同一個連線。
+
+```
+/plugin install wistock-mcp --marketplace wistock/twstock-tools
+```
 
 已經用「連接器」手動加過 `https://chat.wistock.ai/mcp` 的人，裝外掛前先移除舊的，避免同一組工具出現兩份。
 
@@ -118,6 +125,7 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 | 範例 | 位置 | 用到的 Wistock MCP 工具 | 說明 |
 |---|---|---|---|
 | 台股晴雨表 | [`apps/market-barometer`](apps/market-barometer/README.zh-TW.md) | `list_watchlist`、`stock_health`、`stock_angle`、`list_strategies`、`run_strategy` | 自選股健檢、籌碼、估值、營收、複合選股；另可選用證交所盤中報價做盤中戰情室 |
+| Python 排程自動化 | [`examples/python-automation`](examples/python-automation/README.md) | `list_watchlist`、`stock_angle` | 每天查自選股的主力與籌碼集中度，達到條件才通知，附圖表與 CSV |
 | 新工具範本 | [`templates/basic`](templates/basic) | `stock_health` | 能登入、能查個股健檢的最小網頁，複製一份就能改成你的工具 |
 
 ## 做一個新工具

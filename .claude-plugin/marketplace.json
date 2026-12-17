@@ -19,6 +19,18 @@
       ]
     },
     {
+      "name": "wistock-mcp",
+      "displayName": "Wistock MCP（只有連線）",
+      "source": "./plugins/wistock-mcp",
+      "description": "只加入 Wistock MCP 的雲端連線，不含技能。適合自己寫提示詞、技能或自動化流程的人；已裝「台股圖表分析」就不用再裝",
+      "category": "finance",
+      "tags": [
+        "taiwan-stocks",
+        "mcp",
+        "automation"
+      ]
+    },
+    {
       "name": "market-barometer",
       "displayName": "台股晴雨表",
       "source": "./apps/market-barometer",
