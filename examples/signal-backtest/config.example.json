@@ -1,7 +1,7 @@
 {
   "strategies": ["MajorBrkTopNContBuy", "HighWinBrokerNetBuyRank", "TopProfitBrokerNetBuyRank"],
   "min_hits": 2,
-  "global_filters": null,
+  "global_filters": [{"欄位": "市值", "op": "gt", "值": 0}],
   "db": "signals.db",
   "benchmark": {"code": "0050", "name": "元大台灣50"}
 }

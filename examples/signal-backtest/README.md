@@ -65,7 +65,7 @@ Windows 用「工作排程器」依序執行 `.venv\Scripts\python.exe collect.p
 
 ## 設定
 
-不放設定檔就用內建預設：三個籌碼／券商類策略（`MajorBrkTopNContBuy` 主力連續買超、`HighWinBrokerNetBuyRank` 高勝率券商買超排名、`TopProfitBrokerNetBuyRank` 獲利最佳券商買超排名），至少命中 2 個。要改就複製範例：
+不放設定檔就用內建預設：三個籌碼／券商類策略（`MajorBrkTopNContBuy` 主力連續買超、`HighWinBrokerNetBuyRank` 高勝率券商買超排名、`TopProfitBrokerNetBuyRank` 獲利最佳券商買超排名），至少命中 2 個，只看個股（排除 ETF）。要改就複製範例：
 
 ```bash
 cp config.example.json config.json
@@ -76,7 +76,7 @@ python collect.py --config config.json
 |---|---|
 | `strategies` | 策略的 `trick_key`，至少 2 個。完整清單：`python ../python-automation/wistock_client.py call list_strategies` |
 | `min_hits` | 至少命中幾個才算訊號（1 到策略數） |
-| `global_filters` | 選填。跨策略的硬條件，例如 `[{"欄位": "市場", "op": "eq", "值": "上市"}]`；欄位名稱用 `get_global_columns` 查 |
+| `global_filters` | 跨策略的硬條件。預設 `[{"欄位": "市值", "op": "gt", "值": 0}]`＝只留個股（ETF 沒有市值；籌碼類策略常把債券 ETF 列進來，混著算會把報酬拉偏）。要加條件就寫進同一個陣列，例如再加 `{"欄位": "市場別", "op": "eq", "值": "上市"}`；要連 ETF 一起看就改成 `null`。欄位名稱用 `get_global_columns` 查 |
 | `db` | SQLite 檔案，相對路徑以設定檔所在資料夾為準 |
 | `benchmark` | 基準，預設 0050 |
 
