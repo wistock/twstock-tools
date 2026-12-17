@@ -48,7 +48,7 @@ class NotebookTests(unittest.TestCase):
         for n in range(0, 6):
             self.assertTrue(any(h.startswith(f"## {n}.") for h in headings), f"缺 ## {n}.")
         text = "\n".join(source(c) for c in code_cells)
-        for call in ("wd.price(", "wd.compare_charts(", "wd.chart(", "wd.broker_table(", "wd.rank(", "wd.strategies(", "wd.health("):
+        for call in ("wd.lookup(", "wd.price(","wd.compare_charts(", "wd.chart(", "wd.broker_table(", "wd.rank(", "wd.strategies(", "wd.health("):
             self.assertIn(call, text)
 
     def test_first_code_cell_checks_the_connection(self):

@@ -517,6 +517,24 @@ class StrategyTests(unittest.TestCase):
 
 
 @unittest.skipIf(wd is None, "沒有安裝 pandas")
+class LookupTests(unittest.TestCase):
+    def test_code_and_name(self):
+        fake = FakeWistock(stock_snapshot=load("stock_snapshot"))
+        self.assertEqual(using(fake, lambda: wd.lookup("台積電")), {"code": "2330", "name": "台積電"})
+        self.assertEqual(fake.calls, [("stock_snapshot", {"stock": "台積電"})])
+
+    def test_unknown_stock_raises(self):
+        with self.assertRaises(wd.WistockDataError):
+            using(FakeWistock(stock_snapshot=load("stock_snapshot_not_found")), lambda: wd.lookup("不存在股票ZZZ"))
+        raw = load("stock_snapshot")
+        raw["個股"]["股號"] = "../x"
+        with self.assertRaises(wd.WistockDataError):
+            wd.parse_lookup(raw)
+        with self.assertRaises(ValueError):
+            using(FakeWistock(), lambda: wd.lookup(""))
+
+
+@unittest.skipIf(wd is None, "沒有安裝 pandas")
 class HealthTests(unittest.TestCase):
     def test_health_scores(self):
         df = wd.parse_health(load("stock_health"))

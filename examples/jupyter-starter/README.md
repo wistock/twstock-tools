@@ -34,7 +34,7 @@ jupyter lab                                              # 在這個資料夾執
 
 兩個你會在圖上看到的現象，不是程式壞了：
 
-- **不同資料的「資料日期」可能差一天**：例如法人比重到 12-16、主力買賣超已經有 12-17。圖底標的是這張圖用到的所有日期，不會只挑新的那個。
+- **不同資料的「資料日期」可能差一天**：例如法人比重到 12-16、主力買賣超已經有 12-17。圖底標的是這張圖用到的所有日期；單檔的圖，總標題都有股名與股號（沒有中文字型時只有股號），不會只挑新的那個。
 - **季資料沒有「資料日期」**：`compare_charts` 回傳的是季別，所以圖底標「最新一期：2026Q3」。
 
 ## 筆記本裡的 5 個分析
@@ -81,6 +81,7 @@ hits = wd.sync.strategies(["MajorBrkTopNContBuy", "PriceNewRecord"], min_hits=2)
 
 | 函式 | 欄位 | 說明 |
 |---|---|---|
+| `lookup(stock)` | （一個 dict）`code, name` | 股號與股名，例如 `{"code": "2330", "name": "台積電"}`。價格、籌碼的表不帶股名，畫單檔圖要在標題標是哪一檔時用 |
 | `price(stock, recent=122)` | `date, ref_price, open, high, low, close, change, change_pct, volume` | 日 K，由舊到新。`volume` 單位是張；`change_pct` 是 % |
 | `financials(stock, statement="income", recent=8)` | `stock, date, period, item, value` | 財報長表（`income` 損益／`balance` 資產負債／`cashflow` 現金流量）。`date` 是該季最後一天，`period` 是 `2026Q3`；金額單位億元，每股盈餘是元。ETF 沒有財報，回空表 |
 | `chart(stock, option)` | `stock, date, period, item, unit, value` | 一張線圖的數列，長表。`option` 例如 `Profit`（毛利率等）、`ExternalRatio`（三大法人）、`MajorNetBuy`（主力）、`RationNetTrade`（散戶）、`Revenue`（月營收年增與月增）；完整清單見 `stock_chart` 工具說明。`period` 是原始標籤（`2026Q3`、`2026-12-08`、`2026年11月`），`date` 是該期最後一天 |
