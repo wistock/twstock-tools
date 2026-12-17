@@ -42,7 +42,7 @@
 
 1. **最快：在你自己的 AI 裡用**。Claude 使用者直接裝下方〈裝進 Claude〉的外掛「台股圖表分析」；其他支援遠端 MCP 的 AI 工具（ChatGPT 開發者模式、Cursor…）加入 `https://chat.wistock.ai/mcp`，登入後直接問：「幫我健檢台積電」「最近外資在買哪個類股」「找出籌碼集中又被低估的股票」。
 2. **寫程式：用共用元件 `@stocktools/kit`**。登入、呼叫工具、權限引導都寫好了，`npm run new-app -- my-tool` 一行就有一個能登入、能查健檢的最小網頁，見下方〈做一個新工具〉。
-3. **排程自動跑：用 Python**。原本就在接 API 抓資料的人，看 [`examples/python-automation`](examples/python-automation/README.md)：登入一次，之後每天自動查、有變化才通知，不需要 AI。要驗證選股策略有沒有用，看 [`examples/signal-backtest`](examples/signal-backtest/README.md)：每晚把當天的策略名單存進 SQLite，累積後算出訊號之後 1／5／10／20 日的報酬並對照 0050，輸出 CSV 與報告。想要每晚自動篩出多策略交集、讓 AI 只根據查到的數字寫三行理由並推到手機，看 [`examples/ai-researcher`](examples/ai-researcher/README.md)：理由裡的每個數字都由程式核對出處，AI 編造的就不送。
+3. **排程自動跑：用 Python**。原本就在接 API 抓資料的人，看 [`examples/python-automation`](examples/python-automation/README.md)：登入一次，之後每天自動查、有變化才通知，不需要 AI。要驗證選股策略有沒有用，看 [`examples/signal-backtest`](examples/signal-backtest/README.md)：每晚把當天的策略名單存進 SQLite，累積後算出訊號之後 1／5／10／20 日的報酬並對照 0050，輸出 CSV 與報告。想要每晚自動篩出多策略交集、讓 AI 只根據查到的數字寫三行理由並推到手機，看 [`examples/ai-researcher`](examples/ai-researcher/README.md)：理由裡的每個數字都由程式核對出處，AI 編造的就不送。習慣用 Jupyter 與 pandas 分析的人，看 [`examples/jupyter-starter`](examples/jupyter-starter/README.md)：登入一次，MCP 的資料一行變成 DataFrame，附 5 段分析筆記本（日 K 均線、多檔毛利率、三大法人、全市場排名、多策略交集選股）。
 4. **先看成品：跑台股晴雨表**。照下方〈直接用〉三步裝好，打開就是你自選股的每日健檢、籌碼、估值、選股儀表板。
 
 ## 裝進 Claude（不用下載程式）
@@ -128,6 +128,7 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 | Python 排程自動化 | [`examples/python-automation`](examples/python-automation/README.md) | `list_watchlist`、`stock_angle` | 每天查自選股的主力與籌碼集中度，達到條件才通知，附圖表與 CSV |
 | Python 策略訊號回測器 | [`examples/signal-backtest`](examples/signal-backtest/README.md) | `run_strategies`、`stock_price_history` | 每晚收錄當天的策略選股名單（名單只有當天，要自己累積），算訊號後 1／5／10／20 日報酬並對照 0050；輸出 CSV 可接自己的回測系統，另有 `--demo` 假資料示範報告 |
 | Python AI 盤後研究員 | [`examples/ai-researcher`](examples/ai-researcher/README.md) | `run_strategies`、`stock_health`、`stock_angle` | 每晚取多策略交集的前幾檔，查佐證數字整理成事實清單，請 AI（任何 OpenAI 相容服務或本機 Ollama）只根據清單寫三行理由與「哪個數字變了理由就不成立」；程式核對每個數字與引用，沒通過的不送；推送到 Telegram、Discord、Slack，附 `--no-llm`（不需要 AI key） |
+| Jupyter 筆記本範本 | [`examples/jupyter-starter`](examples/jupyter-starter/README.md) | `stock_price_history`、`compare_charts`、`stock_chart`、`stock_table`、`rank_stocks`、`run_strategies`、`stock_health` | 資料轉 pandas DataFrame 的小模組（非同步加同步版），加一本 5 段分析的筆記本，圖標資料來源與日期；找不到中文字型時圖改英文 |
 | 新工具範本 | [`templates/basic`](templates/basic) | `stock_health` | 能登入、能查個股健檢的最小網頁，複製一份就能改成你的工具 |
 
 ## 做一個新工具

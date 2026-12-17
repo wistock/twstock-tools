@@ -25,6 +25,14 @@ jobs:
         with: { node-version: "${{ matrix.node }}" }
       - run: npm ci --no-audit --no-fund
       - run: npm audit --omit=dev
+      - name: Jupyter 範例的測試要 pandas、matplotlib（建一個暫時環境，路徑交給測試）
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pyenv" || python -m venv "$RUNNER_TEMP/pyenv"
+          PY="$RUNNER_TEMP/pyenv/bin/python"
+          [ -x "$PY" ] || PY="$RUNNER_TEMP/pyenv/Scripts/python.exe"
+          "$PY" -m pip install --quiet -r examples/jupyter-starter/requirements-test.txt
+          echo "TWSTOCK_PYTHON=$PY" >> "$GITHUB_ENV"
       - name: 專案層級檢查與各工具測試
         run: npm test
       - name: 範例資料通過格式檢查

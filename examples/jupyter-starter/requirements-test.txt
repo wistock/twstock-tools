@@ -1,0 +1,3 @@
+# 跑測試只需要這兩個（不需要 mcp 與 jupyterlab）；CI 用
+pandas>=2.2,<4
+matplotlib>=3.8,<4
