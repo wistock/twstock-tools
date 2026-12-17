@@ -60,7 +60,7 @@ async with connect() as client:
     data = await call(client, "stock_angle", {"stock": "2330", "facet": "估值"})
 ```
 
-沒有瀏覽器的主機：在自己電腦登入後，把 `~/.wistock-python/oauth.json` 複製過去（權限 600）。同一份授權不要同時放在兩台機器上用，換新之後另一台會失效。
+沒有瀏覽器的主機：在自己電腦登入後，把 `~/.wistock-python/oauth-chat.wistock.ai.json` 複製過去（權限 600）。同一份授權不要同時放在兩台機器上用，換新之後另一台會失效。
 
 ## 使用限制
 

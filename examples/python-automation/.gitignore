@@ -2,4 +2,4 @@
 reports/
 __pycache__/
 run.log
-oauth.json
+oauth*.json

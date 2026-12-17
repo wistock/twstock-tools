@@ -4,7 +4,7 @@
     python wistock_client.py tools                      列出可用工具
     python wistock_client.py call stock_snapshot '{"stock": "2330"}'
 
-授權存在 ~/.wistock-python/oauth.json（只有你讀得到）。這個檔案等同你的登入，不要放進 git 或傳給別人。
+授權存在 ~/.wistock-python/oauth-chat.wistock.ai.json（只有你讀得到；連不同網站會分開存）。這個檔案等同你的登入，不要放進 git 或傳給別人。
 """
 import asyncio
 import contextlib
@@ -28,6 +28,14 @@ PORT = int(os.environ.get("WISTOCK_LOGIN_PORT", "8976"))
 EXPIRY_MARGIN = 120  # 剩不到兩分鐘就先換新
 
 
+def site(url):
+    """授權檔依網站分開存，A 站的登入不會送到 B 站。除了自己電腦，一律要求 https。"""
+    u = urlparse(url)
+    if not u.hostname or not (u.scheme == "https" or (u.scheme == "http" and u.hostname in ("127.0.0.1", "localhost"))):
+        raise ValueError(f"MCP 網址必須是 https：{url}")
+    return u.hostname + (f"-{u.port}" if u.port else "")
+
+
 class LoginRequired(RuntimeError):
     """還沒登入，或授權已失效。"""
 
@@ -35,8 +43,8 @@ class LoginRequired(RuntimeError):
 class Store:
     """授權檔。寫入時先寫暫存檔再取代，中途斷電也不會留下半份。"""
 
-    def __init__(self, path=None):
-        self.path = Path(path or HOME / "oauth.json")
+    def __init__(self, path=None, url=None):
+        self.path = Path(path or HOME / f"oauth-{site(url or MCP_URL)}.json")
 
     def read(self):
         try:

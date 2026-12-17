@@ -78,6 +78,14 @@ class Refresh(unittest.TestCase):
     def login(self, expires_at):
         self.store.write(client={"client_id": "c"}, expires_at=expires_at, tokens={"access_token": "a1", "token_type": "Bearer", "refresh_token": "r1"})
 
+    def test_login_is_kept_per_site_and_https_only(self):
+        a, b = (self.w.Store(url=u).path for u in ("https://a.example/mcp", "https://b.example:8443/mcp"))
+        self.assertEqual((a.name, b.name), ("oauth-a.example.json", "oauth-b.example-8443.json"))
+        self.w.Store(url="http://127.0.0.1:9000/mcp")
+        for bad in ("http://a.example/mcp", "ftp://a.example", "a.example/mcp"):
+            with self.assertRaises(ValueError):
+                self.w.Store(url=bad)
+
     def test_not_logged_in(self):
         with self.assertRaises(self.w.LoginRequired):
             self.w.refresh_if_needed(self.store, self.http(200))
