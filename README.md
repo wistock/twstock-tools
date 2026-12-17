@@ -42,7 +42,7 @@
 
 1. **最快：在你自己的 AI 裡用**。Claude 使用者直接裝下方〈裝進 Claude〉的外掛「台股圖表分析」；其他支援遠端 MCP 的 AI 工具（ChatGPT 開發者模式、Cursor…）加入 `https://chat.wistock.ai/mcp`，登入後直接問：「幫我健檢台積電」「最近外資在買哪個類股」「找出籌碼集中又被低估的股票」。
 2. **寫程式：用共用元件 `@stocktools/kit`**。登入、呼叫工具、權限引導都寫好了，`npm run new-app -- my-tool` 一行就有一個能登入、能查健檢的最小網頁，見下方〈做一個新工具〉。
-3. **排程自動跑：用 Python**。原本就在接 API 抓資料的人，看 [`examples/python-automation`](examples/python-automation/README.md)：登入一次，之後每天自動查、有變化才通知，不需要 AI。
+3. **排程自動跑：用 Python**。原本就在接 API 抓資料的人，看 [`examples/python-automation`](examples/python-automation/README.md)：登入一次，之後每天自動查、有變化才通知，不需要 AI。要驗證選股策略有沒有用，看 [`examples/signal-backtest`](examples/signal-backtest/README.md)：每晚把當天的策略名單存進 SQLite，累積後算出訊號之後 1／5／10／20 日的報酬並對照 0050，輸出 CSV 與報告。
 4. **先看成品：跑台股晴雨表**。照下方〈直接用〉三步裝好，打開就是你自選股的每日健檢、籌碼、估值、選股儀表板。
 
 ## 裝進 Claude（不用下載程式）
@@ -126,6 +126,7 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 |---|---|---|---|
 | 台股晴雨表 | [`apps/market-barometer`](apps/market-barometer/README.zh-TW.md) | `list_watchlist`、`stock_health`、`stock_angle`、`list_strategies`、`run_strategy` | 自選股健檢、籌碼、估值、營收、複合選股；另可選用證交所盤中報價做盤中戰情室 |
 | Python 排程自動化 | [`examples/python-automation`](examples/python-automation/README.md) | `list_watchlist`、`stock_angle` | 每天查自選股的主力與籌碼集中度，達到條件才通知，附圖表與 CSV |
+| Python 策略訊號回測器 | [`examples/signal-backtest`](examples/signal-backtest/README.md) | `run_strategies`、`stock_price_history` | 每晚收錄當天的策略選股名單（名單只有當天，要自己累積），算訊號後 1／5／10／20 日報酬並對照 0050；輸出 CSV 可接自己的回測系統，另有 `--demo` 假資料示範報告 |
 | 新工具範本 | [`templates/basic`](templates/basic) | `stock_health` | 能登入、能查個股健檢的最小網頁，複製一份就能改成你的工具 |
 
 ## 做一個新工具

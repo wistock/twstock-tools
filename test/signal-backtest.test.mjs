@@ -1,0 +1,15 @@
+// examples/signal-backtest 的 Python 測試也跟著 npm test 跑。沒有裝 mcp 套件時只跳過連線那一組。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const cwd = path.join(import.meta.dirname, '..', 'examples/signal-backtest');
+const python = ['python3', 'python'].find((p) => spawnSync(p, ['-c', 'import sys; sys.exit(sys.version_info < (3, 10))']).status === 0);
+
+test('策略訊號回測器範例的測試', { skip: !python && !process.env.CI && '這台沒有 Python 3.10 以上' }, () => {
+  assert.ok(python, 'CI 一定要有 Python 3.10 以上，不然這組測試等於沒跑');
+  const r = spawnSync(python, ['-B', '-m', 'unittest', '-v', 'test_backtest'], { cwd, encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stderr, /Ran 44 tests/);
+});
