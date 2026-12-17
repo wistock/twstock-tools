@@ -16,7 +16,8 @@ DEFAULT_CONFIG = {
     # 籌碼／券商類：主力連續買超、高勝率券商買超排名、獲利最佳券商買超排名（trick_key 以 list_strategies 為準）
     "strategies": ["MajorBrkTopNContBuy", "HighWinBrokerNetBuyRank", "TopProfitBrokerNetBuyRank"],
     "min_hits": 2,
-    "global_filters": None,
+    # 市值 > 0：只留個股。ETF 沒有市值，籌碼類策略常把債券 ETF 列進來，回測會被拉偏（實測 28 檔裡 17 檔是 ETF）
+    "global_filters": [{"欄位": "市值", "op": "gt", "值": 0}],
     "db": "signals.db",
     "benchmark": {"code": "0050", "name": "元大台灣50"},
 }
@@ -99,7 +100,7 @@ def load_config(path=None):
         raise ValueError(f"min_hits 要是 1 到 {len(strategies)} 的整數")
     gf = cfg["global_filters"]
     if gf is not None and not (isinstance(gf, list) and all(isinstance(c, dict) and {"欄位", "op", "值"} <= set(c) for c in gf)):
-        raise ValueError('global_filters 要是條件陣列，例如 [{"欄位": "市場", "op": "eq", "值": "上市"}]，或不填（null）')
+        raise ValueError('global_filters 要是條件陣列，例如 [{"欄位": "市場別", "op": "eq", "值": "上市"}]，或不填（null）')
     bench = cfg["benchmark"]
     if not isinstance(bench, dict) or not is_code(bench.get("code")) or not isinstance(bench.get("name"), str):
         raise ValueError('benchmark 要寫成 {"code": "0050", "name": "元大台灣50"}')

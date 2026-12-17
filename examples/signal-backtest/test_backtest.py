@@ -55,7 +55,7 @@ class FakeWistock:
         return sum(1 for t, _ in self.calls if t == tool)
 
 
-GF = [{"欄位": "市場", "op": "eq", "值": "上市"}]
+GF = [{"欄位": "市場別", "op": "eq", "值": "上市"}]
 
 
 def cfg(**kw):
@@ -103,9 +103,12 @@ class Fetching(unittest.TestCase):
 
     def test_request_carries_strategies_min_hits_and_filters_only_when_given(self):
         fake = FakeWistock()
-        run(collect.fetch_signals(fake, cfg()))
+        run(collect.fetch_signals(fake, cfg(global_filters=None)))
         _, args = fake.calls[0]
         self.assertEqual(args, {"trick_keys": store.DEFAULT_CONFIG["strategies"], "min_hits": 2})
+        fake = FakeWistock()
+        run(collect.fetch_signals(fake, cfg()))  # 預設帶「市值 > 0」只留個股
+        self.assertEqual(fake.calls[0][1]["global_filters"], [{"欄位": "市值", "op": "gt", "值": 0}])
         fake = FakeWistock()
         run(collect.fetch_signals(fake, cfg(global_filters=GF)))
         self.assertEqual(fake.calls[0][1]["global_filters"], GF)
@@ -425,10 +428,11 @@ class Config(unittest.TestCase):
         self.assertTrue(set(default["strategies"]) <= keys)
         self.assertGreaterEqual(len(default["strategies"]), 3)
         self.assertEqual(default["min_hits"], 2)
+        self.assertEqual(default["global_filters"], [{"欄位": "市值", "op": "gt", "值": 0}])  # 預設只留個股
 
     def test_bad_config_is_rejected(self):
         bad = [{"strategies": ["OnlyOne"]}, {"strategies": ["A", "A"]}, {"strategies": ["A", "B"], "min_hits": 3},
-               {"min_hits": 0}, {"min_hits": True}, {"benchmark": {"code": "../x", "name": "x"}}, {"global_filters": "x"}, {"global_filters": {"欄位": "市場"}}, {"global_filters": [{"欄位": "市場"}]},
+               {"min_hits": 0}, {"min_hits": True}, {"benchmark": {"code": "../x", "name": "x"}}, {"global_filters": "x"}, {"global_filters": {"欄位": "市場別"}}, {"global_filters": [{"欄位": "市場別"}]},
                {"strategies": ["a b", "c"]}, [1, 2]]
         for case in bad:
             with tempfile.TemporaryDirectory() as t:
