@@ -1,0 +1,17 @@
+{
+  "name": "wistock-mcp",
+  "displayName": "Wistock MCP（只有連線）",
+  "description": "只加入 Wistock MCP 的雲端連線，不含技能與範本。適合想自己寫提示詞、技能或自動化流程的人。第一次使用可開始 30 天免費體驗（每個帳號一次），教學：https://www.wistock.ai/mcp/?src=dev 。已經裝「台股圖表分析」的人不用再裝，那個外掛已包含同一個連線。",
+  "license": "MIT",
+  "homepage": "https://github.com/wistock/twstock-tools",
+  "keywords": [
+    "taiwan-stocks",
+    "台股",
+    "mcp",
+    "automation"
+  ],
+  "author": {
+    "name": "twstock-tools",
+    "url": "https://github.com/wistock/twstock-tools"
+  }
+}

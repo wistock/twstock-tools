@@ -29,8 +29,8 @@ test('每個 plugin 的來源是 repo 內的相對路徑，且 plugin.json 名�
   }
 });
 
-test('plugin 名稱不掛資料提供者品牌', () => {
-  for (const p of market.plugins) assert.doesNotMatch(p.name + (read(path.join(p.source, '.claude-plugin/plugin.json')).displayName ?? ''), /wistock/i, p.name);
+test('工具類 plugin 的名稱不掛資料提供者品牌；只有連線的那一個就是資料源本身，照實命名', () => {
+  for (const p of market.plugins.filter((x) => x.name !== 'wistock-mcp')) assert.doesNotMatch(p.name + (read(path.join(p.source, '.claude-plugin/plugin.json')).displayName ?? ''), /wistock/i, p.name);
 });
 
 test('plugin 與市集都不寫 version：Claude 改用 git commit 判斷新版，開了自動更新的人每次發佈都會更新', () => {
@@ -113,4 +113,10 @@ test('會跑選股策略的 skill 都要求避開只給前 N 檔的策略', () =
       if (/run_strateg/.test(text)) assert.match(text, /資料只提供前 N 檔/, `${p.name}/${name}`);
     }
   }
+});
+
+test('wistock-mcp 只有連線：不含技能、指令或其他程式，並提醒不要和圖表外掛重複安裝', () => {
+  const files = fs.readdirSync(path.join(ROOT, 'plugins/wistock-mcp'), { recursive: true }).map((f) => f.replaceAll('\\', '/')).sort();
+  assert.deepEqual(files, ['.claude-plugin', '.claude-plugin/plugin.json', '.mcp.json']);
+  assert.match(read('plugins/wistock-mcp/.claude-plugin/plugin.json').description, /台股圖表分析.*不用再裝/);
 });
