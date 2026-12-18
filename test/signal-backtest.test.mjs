@@ -11,5 +11,5 @@ test('策略訊號回測器範例的測試', { skip: !python && !process.env.CI 
   assert.ok(python, 'CI 一定要有 Python 3.10 以上，不然這組測試等於沒跑');
   const r = spawnSync(python, ['-B', '-m', 'unittest', '-v', 'test_backtest'], { cwd, encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stderr, /Ran 44 tests/);
+  assert.match(r.stderr, /Ran 45 tests/);
 });
