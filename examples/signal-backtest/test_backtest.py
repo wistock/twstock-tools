@@ -1,4 +1,4 @@
-"""python3 -m unittest：不連網路。測試資料在 fixtures/，是從 Wistock MCP 實際回傳存下來的（結構一模一樣）。
+"""python3 -m unittest：不連網路。測試資料在 fixtures/，是依 Wistock MCP 回傳的結構合成的假資料（股號 SYN／SYNE 開頭，價格是隨機漫步），不含真實的選股名單或股價。
 
 沒裝 mcp 套件時，只跳過需要它的那一組。
 """
@@ -7,6 +7,7 @@ import copy
 import csv
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -97,8 +98,8 @@ class Fetching(unittest.TestCase):
         self.assertTrue(all(s["hits"] >= 2 and s["total"] == 3 for s in snap["stocks"]))
         self.assertEqual([a.get("offset") for _, a in fake.calls], [None, 20])  # 第 2 頁已經排到只命中 1 個的，不再往後抓
         by = {s["code"]: s for s in snap["stocks"]}
-        self.assertEqual((by["2412"]["name"], by["2412"]["industry"]), ("中華電", "通信網路"))
-        self.assertEqual(by["00673R"]["industry"], "")  # ETF 沒有類股
+        self.assertEqual((by["SYN001"]["name"], by["SYN001"]["industry"]), ("合成股001", "通信網路"))
+        self.assertEqual(by["SYNE01"]["industry"], "")  # ETF 沒有類股
         self.assertEqual(snap["note"], "")
 
     def test_request_carries_strategies_min_hits_and_filters_only_when_given(self):
@@ -133,8 +134,8 @@ class Fetching(unittest.TestCase):
             run(collect.fetch_signals(one, cfg(strategies=["A"])))
         for page in ({"資料日期": "2026-13-45", "清單": []}, {"資料日期": "2026-12-16"},
                      {"資料日期": "2026-12-16", "清單": [{"股號": "../x", "命中策略數": "2/3"}]},
-                     {"資料日期": "2026-12-16", "清單": [{"股號": "2330", "命中策略數": "4/3"}]},
-                     {"資料日期": "2026-12-16", "清單": [{"股號": "2330", "命中策略數": "二/三"}]}, "壞掉", None):
+                     {"資料日期": "2026-12-16", "清單": [{"股號": "SYN001", "命中策略數": "4/3"}]},
+                     {"資料日期": "2026-12-16", "清單": [{"股號": "SYN001", "命中策略數": "二/三"}]}, "壞掉", None):
             async def fake(tool, args, page=page):
                 return page
             with self.assertRaises(store.QueryError, msg=page):
@@ -161,17 +162,17 @@ class Collecting(unittest.TestCase):
     def test_saves_signals_with_entry_close_from_price_history(self):
         fake, (status, msg, failed) = self.collect()
         self.assertEqual((status, self.count("signals"), self.count("runs")), ("saved", 28, 1))
-        close = self.conn.execute("SELECT entry_close, industry, hits, total FROM signals WHERE code='2412'").fetchone()
-        self.assertEqual(close, (173.5, "通信網路", 2, 3))
+        close = self.conn.execute("SELECT entry_close, industry, hits, total FROM signals WHERE code='SYN001'").fetchone()
+        self.assertEqual(close, (175.45, "通信網路", 2, 3))
         self.assertIn("收錄 2026-12-16：28 檔", msg)
-        self.assertEqual(self.conn.execute("SELECT day FROM prices WHERE code='2412'").fetchall(), [("2026-12-16",)])
+        self.assertEqual(self.conn.execute("SELECT day FROM prices WHERE code='SYN001'").fetchall(), [("2026-12-16",)])
 
     def test_stocks_without_prices_are_still_saved_and_reported(self):
         _, (_, _, failed) = self.collect()
         self.assertEqual(self.count("signals"), 28)  # 名單過了就查不到，所以先存起來
         self.assertEqual(len(failed), 28 - 6)
-        self.assertTrue(any(f.startswith("00673R：") for f in failed))
-        self.assertIsNone(self.conn.execute("SELECT entry_close FROM signals WHERE code='00673R'").fetchone()[0])
+        self.assertTrue(any(f.startswith("SYNE01：") for f in failed))
+        self.assertIsNone(self.conn.execute("SELECT entry_close FROM signals WHERE code='SYNE01'").fetchone()[0])
 
     def test_same_day_twice_does_not_duplicate_and_says_so(self):
         self.collect()
@@ -209,9 +210,9 @@ class Collecting(unittest.TestCase):
 
     def test_stale_last_bar_is_not_used_as_entry_close(self):
         fake = FakeWistock(as_of="2026-12-16")
-        fake.prices["2412"]["日K"] = [r for r in fake.prices["2412"]["日K"] if r["日期"] < "2026-12-16"]  # 停牌：沒有當天
+        fake.prices["SYN001"]["日K"] = [r for r in fake.prices["SYN001"]["日K"] if r["日期"] < "2026-12-16"]  # 停牌：沒有當天
         self.collect(fake)
-        self.assertIsNone(self.conn.execute("SELECT entry_close FROM signals WHERE code='2412'").fetchone()[0])
+        self.assertIsNone(self.conn.execute("SELECT entry_close FROM signals WHERE code='SYN001'").fetchone()[0])
 
 
 class Returns(unittest.TestCase):
@@ -294,7 +295,7 @@ class LoginExpired(unittest.TestCase):
         self.assertTrue(store.is_login_error(LoginRequired()))
         self.assertFalse(store.is_login_error(RuntimeError()))
         with self.assertRaises(LoginRequired):
-            run(collect.fetch_entry_closes(self.expired, ["2412"], "2026-12-16"))
+            run(collect.fetch_entry_closes(self.expired, ["SYN001"], "2026-12-16"))
         conn = tiny_db({"0050": BENCH}, [("2026-12-01", "AAAA", 10)])
         with self.assertRaises(LoginRequired):
             run(backtest.refresh_prices(self.expired, conn, "0050"))
@@ -304,24 +305,24 @@ class Refreshing(unittest.TestCase):
     def test_benchmark_first_then_one_call_per_stock_with_gaps(self):
         days = [r["日期"] for r in load("stock_price_history.json")["0050"]["日K"]]
         conn = memory_db()
-        run(collect.collect(FakeWistock(as_of=days[-10]), cfg(), conn))  # 十個交易日前的訊號：2412 當天以後的價格有缺
+        run(collect.collect(FakeWistock(as_of=days[-10]), cfg(), conn))  # 十個交易日前的訊號：SYN001 當天以後的價格有缺
         fake = FakeWistock()
         failed = run(backtest.refresh_prices(fake, conn, "0050"))
         calls = [a["stock"] for t, a in fake.calls if t == "stock_price_history"]
         self.assertEqual(calls[0], "0050")
         self.assertEqual(len(calls), len(set(calls)))
-        self.assertIn("2412", calls)
+        self.assertIn("SYN001", calls)
         self.assertEqual(len(failed), 22)  # fixtures 沒有的 22 檔：回報失敗，不是默默略過
         fake.calls.clear()
         run(backtest.refresh_prices(fake, conn, "0050"))
-        self.assertNotIn("2412", [a["stock"] for _, a in fake.calls])  # 已經補齊的不重抓
+        self.assertNotIn("SYN001", [a["stock"] for _, a in fake.calls])  # 已經補齊的不重抓
 
     def test_signal_on_latest_day_needs_no_extra_download(self):
         conn = memory_db()
         run(collect.collect(FakeWistock(), cfg(), conn))
         fake = FakeWistock()
         run(backtest.refresh_prices(fake, conn, "0050"))
-        self.assertNotIn("2412", [a["stock"] for _, a in fake.calls])
+        self.assertNotIn("SYN001", [a["stock"] for _, a in fake.calls])
 
     def test_benchmark_failure_is_fatal(self):
         async def broken(tool, args):
@@ -347,12 +348,12 @@ class EndToEnd(unittest.TestCase):
             meta = backtest.run_meta(conn, cfg(), failures=failed)
             html_path = backtest.write_outputs(Path(t) / "out", result, meta)
             by = {(s["day"], s["code"]): s for s in result["signals"]}
-            # 獨立重算：2412 在第一天的訊號，第 5 個交易日報酬
-            close = {r["日期"]: r["收"] for r in load("stock_price_history.json")["2412"]["日K"]}
+            # 獨立重算：SYN001 在第一天的訊號，第 5 個交易日報酬
+            close = {r["日期"]: r["收"] for r in load("stock_price_history.json")["SYN001"]["日K"]}
             want = (close[days[-30 + 5]] / close[days[-30]] - 1) * 100
-            self.assertAlmostEqual(by[days[-30], "2412"]["ret"][5], want)
-            self.assertEqual(by[days[-3], "2412"]["status"][5], "pending")
-            self.assertEqual(by[days[-30], "00673R"]["status"][1], "nodata")  # fixtures 裡沒有這檔的價格
+            self.assertAlmostEqual(by[days[-30], "SYN001"]["ret"][5], want)
+            self.assertEqual(by[days[-3], "SYN001"]["status"][5], "pending")
+            self.assertEqual(by[days[-30], "SYNE01"]["status"][1], "nodata")  # fixtures 裡沒有這檔的價格
             text = html_path.read_text(encoding="utf-8")
             for must in ("資料期間 " + picks[0] + " 至 " + picks[-1], "累積 4 個交易日", "不是投資建議", "<svg", "尚未到期", "缺價格"):
                 self.assertIn(must, text)
@@ -412,10 +413,27 @@ class BadDates(unittest.TestCase):
     def test_bad_code_in_signal_list_is_rejected_before_writing(self):
         conn = memory_db()
         fake = FakeWistock()
-        fake.pages[0]["清單"][0]["股號"] = "2330'; DROP TABLE signals;--"
+        fake.pages[0]["清單"][0]["股號"] = "SYN001'; DROP TABLE signals;--"
         with self.assertRaises(store.QueryError):
             run(collect.collect(fake, cfg(), conn))
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0)
+
+
+class SyntheticFixtures(unittest.TestCase):
+    """fixtures 是公開的：不得放真實股號、股名或股價（MCP 原始資料不能整批公開）。"""
+
+    def test_only_synthetic_codes_and_names(self):
+        codes, names = set(), set()
+        for name in ("run_strategies_pages.json", "run_strategies_incomplete_pages.json"):
+            for page in load(name):
+                for item in page["response"]["清單"]:
+                    codes.add(item["股號"])
+                    names.add(item["股名"])
+        codes |= set(load("stock_price_history.json"))
+        self.assertGreater(len(codes), 20)
+        real = sorted(c for c in codes if c != "0050" and not re.fullmatch(r"SYNE?\d{2,3}", c))
+        self.assertEqual(real, [])
+        self.assertEqual(sorted(n for n in names if not n.startswith("合成")), [])
 
 
 class Config(unittest.TestCase):
@@ -488,7 +506,7 @@ class Cli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             db = Path(t) / "e.db"
             conn = store.open_db(str(db))
-            conn.execute("INSERT INTO signals VALUES ('2026-12-01','2330','台積電','',2,3,'[]','',1)")
+            conn.execute("INSERT INTO signals VALUES ('2026-12-01','SYN001','合成股001','',2,3,'[]','',1)")
             conn.commit()
             conn.close()
             code, _, err = self.call("--offline", "--db", str(db), "--out", t)

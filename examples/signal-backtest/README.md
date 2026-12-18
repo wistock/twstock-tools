@@ -119,7 +119,7 @@ entries = df.pivot_table(index="day", columns="code", values="hits", aggfunc="ma
 ## 測試
 
 ```bash
-python -m unittest -v test_backtest      # 不連網路；測試資料在 fixtures/，是 Wistock 實際回傳的結構
+python -m unittest -v test_backtest      # 不連網路；測試資料在 fixtures/，是依 Wistock 回傳結構合成的假資料
 ```
 
 沒裝 mcp 套件時，只跳過連線那一組。
@@ -133,7 +133,7 @@ python -m unittest -v test_backtest      # 不連網路；測試資料在 fixtur
 | `store.py` | 日期驗證、設定檔、資料表、連線（重用 python-automation 的登入） |
 | `report.py` | 產生 `report.html` |
 | `demo_data.py` | `--demo` 用的假資料 |
-| `fixtures/` | 測試用的真實回傳（策略清單、分頁選股名單、含「母體不完整」的名單、日 K） |
+| `fixtures/` | 測試用的合成資料，結構與 MCP 回傳一致（策略清單、分頁選股名單、含「母體不完整」的名單、日 K）。股號是 `SYN001`／`SYNE01` 這類虛構代號，價格是隨機漫步；只有基準代號沿用預設的 `0050`，價格同樣是假的，不是真實股價或選股結果 |
 
 ## 使用限制
 
