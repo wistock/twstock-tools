@@ -1,4 +1,4 @@
-"""python3 -m unittest：不連網路、不推送。測試資料在 fixtures/evidence.json，是 Wistock 測試站實際回傳存下來的。
+"""python3 -m unittest：不連網路、不推送。測試資料在 fixtures/evidence.json，是依 Wistock 回傳結構合成的假資料（股號、股名、數值都是虛構的）。
 
 AI 與推送都用假的 http 物件（FakeServers），並驗證呼叫次數與送出的內容；真正的 httpx 連線另外用本機的小伺服器測一次。
 """
@@ -8,6 +8,7 @@ import copy
 import importlib.util
 import json
 import json as jsonlib
+import re
 import sqlite3
 import tempfile
 import threading
@@ -31,7 +32,7 @@ import transport
 
 FIX = json.loads((Path(__file__).parent / "fixtures" / "evidence.json").read_text(encoding="utf-8"))
 run = asyncio.run
-STOCK = {"code": "2412", "name": "中華電", "industry": "通信網路", "hits": 2, "total": 3}
+STOCK = {"code": "SYN001", "name": "合成股001", "industry": "資訊服務", "hits": 2, "total": 3}
 LLM_ENV = {"LLM_BASE_URL": "http://127.0.0.1:18803/v1", "LLM_API_KEY": "sk-test-secret", "LLM_MODEL": "test-model"}
 TG_ENV = {"TELEGRAM_BOT_TOKEN": "123456:SECRET-token", "TELEGRAM_CHAT_ID": "-100123"}
 
@@ -70,7 +71,7 @@ class FakeWistock:
         return sum(1 for t, _ in self.calls if t == tool)
 
 
-def facts_for(code="2412"):
+def facts_for(code="SYN001"):
     stock = {**STOCK, "code": code}
     return evidence.build_facts(stock, "2026-12-16", FIX[code]["health"], FIX[code]["chip"], FIX[code]["growth"])
 
@@ -115,7 +116,7 @@ class FakeServers:
 
     @staticmethod
     def default_answer(body):
-        code = body["messages"][1]["content"].split("股票：")[1][:4]
+        code = body["messages"][1]["content"].split("股票：")[1].split(" ")[0]
         return jsonlib.dumps(good_output(facts_for(code)[0]), ensure_ascii=False)
 
     @contextlib.asynccontextmanager
@@ -159,50 +160,84 @@ class PipelineCase(unittest.TestCase):
         return run(main()), "\n".join(out), "\n".join(err)
 
 
+class SyntheticFixtures(unittest.TestCase):
+    """fixtures 是公開的：不得放真實股號、股名、券商或數值（MCP 原始資料不能整批公開）。"""
+
+    def test_only_synthetic_codes_and_names(self):
+        codes, names = set(), set()
+
+        def scan(x):
+            if isinstance(x, list):
+                for v in x:
+                    scan(v)
+            if not isinstance(x, dict):
+                return
+            for k, v in x.items():
+                if k in ("股號", "代號", "券商代號"):
+                    codes.add(v)
+                elif k in ("股名", "名稱", "券商名稱"):
+                    names.add(v)
+                elif k == "已比較":
+                    names.update(v)
+                elif k == "項目" and "·" in v:
+                    names.add(v.split("·")[0])
+                elif k == "股票":   # 「合成股001（SYN001）」
+                    name, _, code = v.rstrip("）").partition("（")
+                    names.add(name)
+                    codes.add(code)
+                scan(v)
+
+        scan(FIX)
+        codes |= set(FIX) - {"run_strategies"}
+        self.assertGreater(len(codes), 15)
+        self.assertEqual(sorted(c for c in codes if not re.fullmatch(r"SYNE?\d{2,3}|SB\d{2}", c)), [])
+        self.assertEqual(sorted(n for n in names if not n.startswith("合成")), [])
+
+
 class EvidenceTest(unittest.TestCase):
     def test_facts_have_value_unit_date_tool(self):
-        facts, missing = facts_for("2412")
+        facts, missing = facts_for("SYN001")
         self.assertEqual(missing, [])
         by = {f.label: f for f in facts}
         self.assertEqual([f.id for f in facts], [f"F{i}" for i in range(1, len(facts) + 1)])
         self.assertEqual((by["命中策略數"].value, by["命中策略數"].tool, by["命中策略數"].date), (2, "run_strategies", "2026-12-16"))
-        self.assertEqual((by["健檢總分"].value, by["健檢總分"].unit, by["健檢總分"].also), (23, "分（滿分 30）", (30,)))
-        self.assertEqual((by["主力買賣超（單日）"].value, by["主力買賣超（單日）"].unit, by["主力買賣超（單日）"].date), (413, "張", "2026-12-17"))
-        self.assertEqual((by["EPS（單季）"].value, by["EPS（單季）"].date), (1.57, "2026Q3"))
+        self.assertEqual((by["健檢總分"].value, by["健檢總分"].unit, by["健檢總分"].also), (21, "分（滿分 30）", (30,)))
+        self.assertEqual((by["主力買賣超（單日）"].value, by["主力買賣超（單日）"].unit, by["主力買賣超（單日）"].date), (450, "張", "2026-12-17"))
+        self.assertEqual((by["EPS（單季）"].value, by["EPS（單季）"].date), (2.35, "2026Q3"))
         for f in facts:
             self.assertTrue(f.unit and f.date and f.tool, f)
 
     def test_derived_numbers_are_flagged_and_correct(self):
-        facts, _ = facts_for("2412")
+        facts, _ = facts_for("SYN001")
         by = {f.label: f for f in facts}
-        flow = [s for s in FIX["2412"]["chip"]["圖表數列"] if s["圖表"] == "主力買賣超"][0]["數列"]
+        flow = [s for s in FIX["SYN001"]["chip"]["圖表數列"] if s["圖表"] == "主力買賣超"][0]["數列"]
         self.assertEqual(by["主力買賣超（最近 5 筆合計）"].value, sum(sorted(flow.items())[i][1] for i in range(-5, 0)))
         self.assertTrue(by["主力買賣超（最近 5 筆合計）"].derived)
-        self.assertAlmostEqual(by["大戶持股比例較上一期變化"].value, 0.15, places=6)
+        self.assertAlmostEqual(by["大戶持股比例較上一期變化"].value, 0.24, places=6)
         self.assertTrue(by["大戶持股比例較上一期變化"].derived)
         self.assertFalse(by["收盤價"].derived)
 
     def test_missing_series_is_reported_not_invented(self):
-        facts, missing = facts_for("2886")  # 金融股沒有毛利率
+        facts, missing = facts_for("SYN002")  # 金融股沒有毛利率
         self.assertEqual(missing, ["毛利率"])
         self.assertNotIn("毛利率", [f.label for f in facts])
 
     def test_wrong_stock_payload_is_rejected(self):
-        stock = {**STOCK, "code": "2412"}
-        facts, missing = evidence.build_facts(stock, "2026-12-16", FIX["2886"]["health"], FIX["2886"]["chip"], FIX["2886"]["growth"])
+        stock = {**STOCK, "code": "SYN001"}
+        facts, missing = evidence.build_facts(stock, "2026-12-16", FIX["SYN002"]["health"], FIX["SYN002"]["chip"], FIX["SYN002"]["growth"])
         self.assertEqual([f.label for f in facts], ["命中策略數"])
         self.assertEqual(len(missing), 3)
-        self.assertTrue(all("不是 2412" in m for m in missing))
+        self.assertTrue(all("不是 SYN001" in m for m in missing))
 
     def test_source_that_failed_is_named(self):
-        facts, missing = evidence.build_facts(STOCK, "2026-12-16", None, FIX["2412"]["chip"], FIX["2412"]["growth"])
+        facts, missing = evidence.build_facts(STOCK, "2026-12-16", None, FIX["SYN001"]["chip"], FIX["SYN001"]["growth"])
         self.assertEqual(missing, ["stock_health（查詢失敗）"])
         self.assertIn("收盤價", [f.label for f in facts])
 
     def test_bad_payloads_do_not_become_numbers(self):
-        health = copy.deepcopy(FIX["2412"]["health"])
+        health = copy.deepcopy(FIX["SYN001"]["health"])
         health["總分"] = "很高"
-        chip = copy.deepcopy(FIX["2412"]["chip"])
+        chip = copy.deepcopy(FIX["SYN001"]["chip"])
         for s in chip["圖表數列"]:
             if s["圖表"] == "主力買賣超":
                 s["數列"] = {"2026-12-16": "N/A", "2026-12-17": True}
@@ -213,7 +248,7 @@ class EvidenceTest(unittest.TestCase):
         self.assertTrue(any("stock_health" in m for m in missing) and "主力買賣超" in missing)
 
     def test_gather_collects_errors_and_reraises_login(self):
-        health, chip, growth, errors = run(evidence.gather(FakeWistock(fail={"2412"}), STOCK))
+        health, chip, growth, errors = run(evidence.gather(FakeWistock(fail={"SYN001"}), STOCK))
         self.assertEqual((health, chip, growth), (None, None, None))
         self.assertEqual(len(errors), 3)
         with self.assertRaises(RuntimeError) as cm:
@@ -223,18 +258,18 @@ class EvidenceTest(unittest.TestCase):
     def test_gather_queries_one_at_a_time_with_exact_args(self):
         w = FakeWistock()
         run(evidence.gather(w, STOCK))
-        self.assertEqual(w.calls, [("stock_health", {"stock": "2412"}), ("stock_angle", {"stock": "2412", "facet": "籌碼"}),
-                                   ("stock_angle", {"stock": "2412", "facet": "獲利成長"})])
+        self.assertEqual(w.calls, [("stock_health", {"stock": "SYN001"}), ("stock_angle", {"stock": "SYN001", "facet": "籌碼"}),
+                                   ("stock_angle", {"stock": "SYN001", "facet": "獲利成長"})])
 
 
 class CheckerTest(unittest.TestCase):
     def setUp(self):
-        self.facts, _ = facts_for("2412")
+        self.facts, _ = facts_for("SYN001")
         self.by = {f.label: f for f in self.facts}
         self.out = good_output(self.facts)
 
     def problems(self, out=None):
-        return checker.check(out or self.out, self.facts, "2412")
+        return checker.check(out or self.out, self.facts, "SYN001")
 
     def reason(self, text, ids=None, n=0):
         out = copy.deepcopy(self.out)
@@ -245,27 +280,27 @@ class CheckerTest(unittest.TestCase):
         self.assertEqual(self.problems(), [])
 
     def test_invented_number_is_blocked(self):
-        for text in ("5 日籌碼集中度為 35.5%", "單日主力買賣超 4,130 張", "營收年增 25%"):
+        for text in ("5 日籌碼集中度為 35.5%", "單日主力買賣超 4,500 張", "營收年增 25%"):
             self.assertTrue(self.problems(self.reason(text, [self.by["5 日籌碼集中度"].id])), text)
 
     def test_number_must_come_from_the_cited_fact(self):
         flow = self.by["主力買賣超（單日）"].id
-        self.assertEqual(self.problems(self.reason("5 日籌碼集中度為 22.42%", [flow])) != [], True)
+        self.assertEqual(self.problems(self.reason("5 日籌碼集中度為 18.36%", [flow])) != [], True)
 
     def test_format_differences_are_tolerated(self):
         conc, flow5 = self.by["5 日籌碼集中度"].id, self.by["主力買賣超（最近 5 筆合計）"].id
-        for text, ids in (("集中度約 22.4%", [conc]), ("集中度約 22%", [conc]), ("集中度 +22.42 %", [conc]),
-                          ("最近 5 筆主力合計約 13,355 張", [flow5]), ("主力合計 13355 張", [flow5]),
-                          ("主力合計約 1.3 萬張", [flow5]), ("2026-12-16 與 12/16 都是日期", [conc]),
-                          ("同時命中 2/3 個策略", [self.by["命中策略數"].id]), ("健檢 23 分（滿分 30）", [self.by["健檢總分"].id])):
+        for text, ids in (("集中度約 18.4%", [conc]), ("集中度約 18%", [conc]), ("集中度 +18.36 %", [conc]),
+                          ("最近 5 筆主力合計約 12,480 張", [flow5]), ("主力合計 12480 張", [flow5]),
+                          ("主力合計約 1.2 萬張", [flow5]), ("2026-12-16 與 12/16 都是日期", [conc]),
+                          ("同時命中 2/3 個策略", [self.by["命中策略數"].id]), ("健檢 21 分（滿分 30）", [self.by["健檢總分"].id])):
             self.assertEqual(self.problems(self.reason(text, ids)), [], text)
 
     def test_sign_and_unit_must_match(self):
         conc, flow = self.by["5 日籌碼集中度"].id, self.by["主力買賣超（單日）"].id
-        self.assertTrue(self.problems(self.reason("主力單日 -413 張", [flow])))   # 實際是正的
-        self.assertTrue(self.problems(self.reason("5 日籌碼集中度 -22.42%", [conc])))
-        self.assertTrue(self.problems(self.reason("單日主力買賣超 413%", [flow])))   # 單位錯
-        self.assertTrue(self.problems(self.reason("集中度 22.42 張", [conc])))
+        self.assertTrue(self.problems(self.reason("主力單日 -450 張", [flow])))   # 實際是正的
+        self.assertTrue(self.problems(self.reason("5 日籌碼集中度 -18.36%", [conc])))
+        self.assertTrue(self.problems(self.reason("單日主力買賣超 450%", [flow])))   # 單位錯
+        self.assertTrue(self.problems(self.reason("集中度 18.36 張", [conc])))
 
     def test_unknown_or_missing_fact_ids(self):
         self.assertTrue(any("不存在" in p for p in self.problems(self.reason("同時命中 2 個", ["F99"]))))
@@ -289,7 +324,7 @@ class CheckerTest(unittest.TestCase):
         ok = lambda **kw: self.problems({**self.out, "invalidation": {**self.out["invalidation"], **kw}})
         self.assertEqual(ok(), [])
         self.assertEqual(ok(direction="above", threshold=1000), [])
-        self.assertTrue(any("已經成立" in p for p in ok(direction="above", threshold=100)))   # 413 已高於 100
+        self.assertTrue(any("已經成立" in p for p in ok(direction="above", threshold=100)))   # 450 已高於 100
         self.assertTrue(any("已經成立" in p for p in ok(direction="below", threshold=500)))
         self.assertTrue(ok(fact="F99"))
         self.assertTrue(ok(direction="up"))
@@ -297,7 +332,7 @@ class CheckerTest(unittest.TestCase):
             self.assertTrue(ok(threshold=bad), bad)
         self.assertTrue(ok(text="跌破 9,999 張就不成立"))                       # 文字裡編數字
         self.assertEqual(ok(text="低於 100 張就不成立", threshold=100, direction="below"), [])  # 門檻本身可以寫
-        self.assertEqual(flow.value, 413)
+        self.assertEqual(flow.value, 450)
 
     def test_parse_output(self):
         data = json.dumps(self.out, ensure_ascii=False)
@@ -323,7 +358,7 @@ class LLMTest(unittest.TestCase):
     cfg = settings.llm_settings(LLM_ENV)
 
     def explain(self, servers):
-        facts, _ = facts_for("2412")
+        facts, _ = facts_for("SYN001")
 
         async def go():
             async with servers.client() as http:
@@ -345,7 +380,7 @@ class LLMTest(unittest.TestCase):
         self.assertIn("F1｜命中策略數｜2個（共 3 個策略）｜資料日期 2026-12-16｜run_strategies", body["messages"][1]["content"])
 
     def test_non_json_then_good_retries_once_with_feedback(self):
-        facts, _ = facts_for("2412")
+        facts, _ = facts_for("SYN001")
         servers = FakeServers(reply_with("我覺得這檔不錯", json.dumps(good_output(facts), ensure_ascii=False)))
         x, _ = self.explain(servers)
         self.assertTrue(x.ok)
@@ -355,7 +390,7 @@ class LLMTest(unittest.TestCase):
         self.assertIn("找不到 JSON", servers.requests[1][2]["messages"][3]["content"])
 
     def test_fabricated_number_is_caught_then_retry_succeeds(self):
-        facts, _ = facts_for("2412")
+        facts, _ = facts_for("SYN001")
         bad = good_output(facts)
         bad["reasons"][1]["text"] = "5 日籌碼集中度高達 88.8%"
         servers = FakeServers(reply_with(json.dumps(bad, ensure_ascii=False), json.dumps(good_output(facts), ensure_ascii=False)))
@@ -364,7 +399,7 @@ class LLMTest(unittest.TestCase):
         self.assertIn("88.8%", servers.requests[1][2]["messages"][3]["content"])
 
     def test_still_failing_after_retry_is_not_ok(self):
-        facts, _ = facts_for("2412")
+        facts, _ = facts_for("SYN001")
         bad = good_output(facts)
         bad["reasons"][1]["text"] = "5 日籌碼集中度高達 88.8%"
         servers = FakeServers(reply_with(json.dumps(bad, ensure_ascii=False)))
@@ -389,7 +424,7 @@ class LLMTest(unittest.TestCase):
         self.assertIn("401", str(cm.exception))
 
     def test_odd_response_shapes(self):
-        facts, _ = facts_for("2412")
+        facts, _ = facts_for("SYN001")
         text = json.dumps(good_output(facts), ensure_ascii=False)
         parts = [{"type": "text", "text": text[:30]}, {"type": "text", "text": text[30:]}]   # 內容拆成多段
         x, _ = self.explain(FakeServers(raw_llm=lambda n: json.dumps({"choices": [{"message": {"content": parts}}]})))
@@ -553,12 +588,12 @@ class RunTest(PipelineCase):
         self.assertEqual(len(servers.of("telegram")), 1)
         self.assertEqual(len(servers.of("webhook")), 1)
         text = servers.of("telegram")[0][2]["text"]
-        for needle in ("資料日期 2026-12-16", "1. 2412 中華電", "2. 2886 兆豐金", "3. 2887 台新新光金", "失效條件：", "Wistock", "不是投資建議", "test-model"):
+        for needle in ("資料日期 2026-12-16", "1. SYN001 合成股001", "2. SYN002 合成股002", "3. SYN003 合成股003", "失效條件：", "Wistock", "不是投資建議", "test-model"):
             self.assertIn(needle, text)
         self.assertNotIn("4.", text)
         self.assertEqual(sorted(self.conn.execute("SELECT channel, day FROM sent")), [("telegram", "2026-12-16"), ("webhook", "2026-12-16")])
         saved = json.loads((Path(self.tmp.name) / "2026-12-16.json").read_text(encoding="utf-8"))
-        self.assertEqual([s["code"] for s in saved["stocks"]], ["2412", "2886", "2887"])
+        self.assertEqual([s["code"] for s in saved["stocks"]], ["SYN001", "SYN002", "SYN003"])
         self.assertTrue(all(s["ai"]["ok"] for s in saved["stocks"]))
         self.assertTrue((Path(self.tmp.name) / "2026-12-16.md").read_text(encoding="utf-8").startswith("盤後研究員"))
 
@@ -602,18 +637,18 @@ class RunTest(PipelineCase):
         wistock, servers = FakeWistock(), FakeServers()
         code, out, _ = self.go(wistock, servers, dry_run=True, cfg={"top_n": 1})
         self.assertEqual(code, 0)
-        self.assertIn("1. 2412 中華電", out)
+        self.assertIn("1. SYN001 合成股001", out)
         self.assertEqual([r[0] for r in servers.requests], ["llm"])
         self.assertEqual(self.conn.execute("SELECT COUNT(*) FROM sent").fetchone()[0], 0)
         code, out, _ = self.go(FakeWistock(), servers, dry_run=True, cfg={"top_n": 1})   # 再跑一次還是會印
-        self.assertIn("1. 2412 中華電", out)
+        self.assertIn("1. SYN001 合成股001", out)
 
     def test_no_llm_lists_every_fact_without_calling_ai(self):
         servers = FakeServers()
         code, out, _ = self.go(FakeWistock(), servers, llm_cfg=None, dry_run=True, cfg={"top_n": 2})
         self.assertEqual((code, servers.requests), (0, []))
         self.assertIn("查到的事實：", out)
-        self.assertIn("F8 主力買賣超（單日） 413張（2026-12-17，stock_angle）", out)
+        self.assertIn("F8 主力買賣超（單日） 450張（2026-12-17，stock_angle）", out)
         self.assertIn("缺資料：毛利率", out)
         self.assertIn("這份沒有用 AI", out)
         self.assertNotIn("失效條件", out)
@@ -632,17 +667,17 @@ class RunTest(PipelineCase):
 
     def test_llm_returns_non_json_every_time_marks_stock_and_still_sends_others(self):
         def answers(body, n):
-            code = body["messages"][1]["content"].split("股票：")[1][:4]
-            return "抱歉我不會" if code == "2886" else FakeServers.default_answer(body)
+            code = body["messages"][1]["content"].split("股票：")[1].split(" ")[0]
+            return "抱歉我不會" if code == "SYN002" else FakeServers.default_answer(body)
 
         servers = FakeServers(answers)
         code, out, err = self.go(FakeWistock(), servers, cfg={"top_n": 3})
         text = servers.of("telegram")[0][2]["text"]
         self.assertEqual(code, 0)
-        self.assertEqual(servers.llm_calls, 1 + 2 + 1)   # 2886 試了兩次
-        self.assertIn("2. 2886 兆豐金（金融保險）命中 2/3\n（AI 輸出未通過檢查，已嘗試 2 次", text)
-        self.assertIn("F13 月營收年增率 -13.87%", text)    # 沒過檢查就退回事實清單，數字仍在
-        self.assertIn("2886 AI 輸出未通過檢查", err)
+        self.assertEqual(servers.llm_calls, 1 + 2 + 1)   # SYN002 試了兩次
+        self.assertIn("2. SYN002 合成股002（金融保險）命中 2/3\n（AI 輸出未通過檢查，已嘗試 2 次", text)
+        self.assertIn("F13 月營收年增率 -11.52%", text)    # 沒過檢查就退回事實清單，數字仍在
+        self.assertIn("SYN002 AI 輸出未通過檢查", err)
 
     def test_llm_fabricating_numbers_is_blocked_not_sent(self):
         def answers(body, n):
@@ -674,18 +709,18 @@ class RunTest(PipelineCase):
 
     def test_one_stock_without_evidence_still_sends_but_exits_1(self):
         servers = FakeServers()
-        code, out, err = self.go(FakeWistock(fail={"2886"}), servers, cfg={"top_n": 2})
+        code, out, err = self.go(FakeWistock(fail={"SYN002"}), servers, cfg={"top_n": 2})
         text = servers.of("telegram")[0][2]["text"]
         self.assertEqual(code, 1)
         self.assertIn("缺資料：stock_health（查詢失敗）、stock_angle 籌碼（查詢失敗）、stock_angle 獲利成長（查詢失敗）", text)
-        self.assertIn("2886 查詢失敗", err)
+        self.assertIn("SYN002 查詢失敗", err)
         self.assertIn("（事實太少，沒有請 AI 寫理由）", text)
         self.assertEqual(servers.llm_calls, 1)   # 查不到佐證的那檔不浪費 AI 呼叫
         self.assertEqual(len(servers.of("telegram")), 1)
 
     def test_all_evidence_failing_aborts(self):
         servers = FakeServers()
-        code, out, err = self.go(FakeWistock(fail={"2412", "2886"}, matched=("2412", "2886")), servers, cfg={"top_n": 2})
+        code, out, err = self.go(FakeWistock(fail={"SYN001", "SYN002"}, matched=("SYN001", "SYN002")), servers, cfg={"top_n": 2})
         self.assertEqual(code, 1)
         self.assertEqual(servers.requests, [])
         self.assertIn("都查不到", err)
@@ -809,7 +844,7 @@ class ReuseTest(unittest.TestCase):
     def test_fetch_signals_reads_the_saved_page(self):
         snap = run(sources.fetch_signals(FakeWistock(), settings.DEFAULTS))
         self.assertEqual((snap["day"], len(snap["stocks"]), snap["candidates"]), ("2026-12-16", 6, 50))
-        self.assertEqual([s["code"] for s in snap["stocks"]][:3], ["2412", "2886", "2887"])
+        self.assertEqual([s["code"] for s in snap["stocks"]][:3], ["SYN001", "SYN002", "SYN003"])
         self.assertIn("命中數可能偏少", snap["note"])
 
 

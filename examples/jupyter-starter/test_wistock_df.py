@@ -1,4 +1,4 @@
-"""python3 -m unittest -v test_wistock_df：不連網路。fixtures/ 是 Wistock MCP 實際回傳存下來的（結構一模一樣，日 K 只留最後 30 筆）。
+"""python3 -m unittest -v test_wistock_df：不連網路。fixtures/ 是依 Wistock MCP 回傳結構合成的假資料（股號、股名、數值都是虛構的）。
 
 需要 pandas；沒裝時整組跳過（CI 一定要有，見 test/jupyter-starter.test.mjs）。
 """
@@ -6,6 +6,7 @@ import asyncio
 import copy
 import json
 import math
+import re
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -46,6 +47,40 @@ def using(fake, coro_fn):
     return asyncio.run(go())
 
 
+class SyntheticFixtures(unittest.TestCase):
+    """fixtures 是公開的：不得放真實股號、股名、券商或數值（MCP 原始資料不能整批公開）。"""
+
+    def test_only_synthetic_codes_and_names(self):
+        codes, names = set(), set()
+
+        def scan(x):
+            if isinstance(x, list):
+                for v in x:
+                    scan(v)
+            if not isinstance(x, dict):
+                return
+            for k, v in x.items():
+                if k in ("股號", "代號", "券商代號"):
+                    codes.add(v)
+                elif k in ("股名", "名稱", "券商名稱"):
+                    names.add(v)
+                elif k == "已比較":
+                    names.update(v)
+                elif k == "項目" and "·" in v:
+                    names.add(v.split("·")[0])
+                elif k == "股票":   # 「合成股001（SYN001）」
+                    name, _, code = v.rstrip("）").partition("（")
+                    names.add(name)
+                    codes.add(code)
+                scan(v)
+
+        for path in sorted(FIX.glob("*.json")):
+            scan(json.loads(path.read_text(encoding="utf-8")))
+        self.assertGreater(len(codes), 50)
+        self.assertEqual(sorted(c for c in codes if not re.fullmatch(r"SYNE?\d{2,3}|SB\d{2}", c)), [])
+        self.assertEqual(sorted(n for n in names if not n.startswith("合成")), [])
+
+
 @unittest.skipIf(wd is None, "沒有安裝 pandas")
 class ConversionTests(unittest.TestCase):
     def test_numbers_with_units_and_missing_values(self):
@@ -77,7 +112,7 @@ class ConversionTests(unittest.TestCase):
         for bad in ("", "a", None, 2330, "x" * 31, "台\n積電"):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 wd._check_stock(bad)
-        self.assertEqual(wd._check_stock(" 2330 "), "2330")
+        self.assertEqual(wd._check_stock(" SYN001 "), "SYN001")
         for bad in (0, -1, True, 1.5, "3", 501):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 wd._check_int("recent", bad, 1, 500)
@@ -90,7 +125,7 @@ class ConversionTests(unittest.TestCase):
 class PriceTests(unittest.TestCase):
     def test_real_response_becomes_typed_frame(self):
         raw = load("stock_price_history")
-        df = wd.parse_price(raw, "2330")
+        df = wd.parse_price(raw, "SYN001")
         self.assertEqual(list(df.columns), wd.PRICE_COLUMNS)
         self.assertEqual(len(df), 30)
         self.assertTrue(pd.api.types.is_datetime64_any_dtype(df["date"]))
@@ -100,7 +135,7 @@ class PriceTests(unittest.TestCase):
         last, src = df.iloc[-1], raw["日K"][-1]
         self.assertEqual((last["close"], last["volume"], last["change_pct"]), (src["收"], src["量(張)"], src["漲跌幅(%)"]))
         self.assertEqual(df.attrs["data_date"], src["日期"])
-        self.assertEqual((df.attrs["source"], df.attrs["stock"]), ("Wistock", "2330"))
+        self.assertEqual((df.attrs["source"], df.attrs["stock"]), ("Wistock", "SYN001"))
 
     def test_rows_are_sorted_and_missing_values_are_nan(self):
         raw = load("stock_price_history")
@@ -118,7 +153,7 @@ class PriceTests(unittest.TestCase):
         self.assertEqual((df.iloc[0]["volume"], df.iloc[0]["close"]), (39537.0, 2490.5))
 
     def test_empty_list_gives_empty_typed_frame(self):
-        df = wd.parse_price({"日K": []}, "2330")
+        df = wd.parse_price({"日K": []}, "SYN001")
         self.assertTrue(df.empty)
         self.assertEqual(list(df.columns), wd.PRICE_COLUMNS)
         self.assertTrue(pd.api.types.is_datetime64_any_dtype(df["date"]))
@@ -151,10 +186,10 @@ class PriceTests(unittest.TestCase):
 
     def test_price_calls_the_right_tool_and_validates_input(self):
         fake = FakeWistock(stock_price_history=load("stock_price_history"))
-        df = using(fake, lambda: wd.price("2330", recent=30))
-        self.assertEqual(fake.calls, [("stock_price_history", {"stock": "2330", "recent": 30})])
+        df = using(fake, lambda: wd.price("SYN001", recent=30))
+        self.assertEqual(fake.calls, [("stock_price_history", {"stock": "SYN001", "recent": 30})])
         self.assertEqual(len(df), 30)
-        for bad in ({"stock": ""}, {"stock": "2330", "recent": 0}):
+        for bad in ({"stock": ""}, {"stock": "SYN001", "recent": 0}):
             with self.assertRaises(ValueError):
                 using(fake, lambda: wd.price(**bad))
         self.assertEqual(len(fake.calls), 1)  # 輸入不合法時根本沒有送出去
@@ -167,9 +202,9 @@ class SeriesTests(unittest.TestCase):
         self.assertEqual(list(df.columns), wd.SERIES_COLUMNS)
         self.assertEqual(set(df["item"]), {"毛利率", "營業利益率", "稅後純益率", "營業收入"})
         self.assertEqual(len(df), 32)
-        self.assertEqual(set(df["stock"]), {"台積電"})
+        self.assertEqual(set(df["stock"]), {"合成股001"})
         row = df[(df["item"] == "毛利率") & (df["period"] == "2026Q3")].iloc[0]
-        self.assertEqual((row["value"], row["unit"], row["date"].strftime("%Y-%m-%d")), (66.41, "percent", "2026-09-30"))
+        self.assertEqual((row["value"], row["unit"], row["date"].strftime("%Y-%m-%d")), (34.56, "percent", "2026-09-30"))
         self.assertEqual(df.attrs["last_period"], "2026Q3")
         self.assertEqual(df.attrs["data_date"], "2026-12-16")
         self.assertTrue(df["date"].is_monotonic_increasing or df.groupby("item")["date"].apply(lambda s: s.is_monotonic_increasing).all())
@@ -204,24 +239,24 @@ class SeriesTests(unittest.TestCase):
             wd.parse_chart(raw)
 
     def test_empty_series_list_is_an_empty_frame(self):
-        df = wd.parse_chart({"股票": "台積電（2330）", "資料日期": "2026-12-16", "圖表數列": []})
+        df = wd.parse_chart({"股票": "合成股001（SYN001）", "資料日期": "2026-12-16", "圖表數列": []})
         self.assertTrue(df.empty)
         self.assertEqual(list(df.columns), wd.SERIES_COLUMNS)
         self.assertEqual(df.attrs["data_date"], "2026-12-16")
 
     def test_chart_call(self):
         fake = FakeWistock(stock_chart=load("stock_chart_profit"))
-        df = using(fake, lambda: wd.chart("2330", "Profit"))
-        self.assertEqual(fake.calls, [("stock_chart", {"stock": "2330", "chart_option": "Profit"})])
+        df = using(fake, lambda: wd.chart("SYN001", "Profit"))
+        self.assertEqual(fake.calls, [("stock_chart", {"stock": "SYN001", "chart_option": "Profit"})])
         self.assertFalse(df.empty)
         with self.assertRaises(ValueError):
-            using(fake, lambda: wd.chart("2330", "Profit; DROP"))
+            using(fake, lambda: wd.chart("SYN001", "Profit; DROP"))
 
 
 def clone_compare(payload, names):
-    """用真實的 compare_charts 回傳當樣板，造出指定股名的版本（測分批用；只換名字，結構照舊）。"""
-    template = [s for s in payload["數列"] if s["項目"].startswith("台積電·")]
-    series = [{**s, "項目": s["項目"].replace("台積電", name)} for name in names for s in template]
+    """用 compare_charts 的 fixture 當樣板，造出指定股名的版本（測分批用；只換名字，結構照舊）。"""
+    template = [s for s in payload["數列"] if s["項目"].startswith("合成股001·")]
+    series = [{**s, "項目": s["項目"].replace("合成股001", name)} for name in names for s in template]
     return {**payload, "已比較": list(names), "數列": series}
 
 
@@ -229,7 +264,7 @@ def clone_compare(payload, names):
 class CompareTests(unittest.TestCase):
     def test_real_response(self):
         df, compared = wd.parse_compare(load("compare_charts_profit"))
-        self.assertEqual(compared, ["台積電", "聯發科", "鴻海"])
+        self.assertEqual(compared, ["合成股001", "合成股002", "合成股003"])
         self.assertEqual(set(df["stock"]), set(compared))
         self.assertEqual(set(df["item"]), {"毛利率", "營業利益率", "稅後純益率", "營業收入"})
         self.assertEqual(len(df), 3 * 4 * 8)
@@ -244,14 +279,14 @@ class CompareTests(unittest.TestCase):
 
     def test_all_stocks_compared(self):
         fake = FakeWistock(compare_charts=load("compare_charts_profit"))
-        df = using(fake, lambda: wd.compare_charts(["台積電", "聯發科", "鴻海"]))
-        self.assertEqual(df.attrs["compared"], ["台積電", "聯發科", "鴻海"])
-        self.assertEqual(fake.args("compare_charts"), [{"stocks": ["台積電", "聯發科", "鴻海"], "chart_option": "Profit"}])
+        df = using(fake, lambda: wd.compare_charts(["合成股001", "合成股002", "合成股003"]))
+        self.assertEqual(df.attrs["compared"], ["合成股001", "合成股002", "合成股003"])
+        self.assertEqual(fake.args("compare_charts"), [{"stocks": ["合成股001", "合成股002", "合成股003"], "chart_option": "Profit"}])
 
     def test_missing_stock_raises_instead_of_dropping_it(self):
         fake = FakeWistock(compare_charts=load("compare_charts_partial"))
         with self.assertRaisesRegex(wd.WistockDataError, "只比較到"):
-            using(fake, lambda: wd.compare_charts(["2330", "9999999"]))
+            using(fake, lambda: wd.compare_charts(["SYN001", "9999999"]))
 
     def test_more_than_four_stocks_are_split_into_batches(self):
         base = load("compare_charts_profit")
@@ -265,10 +300,10 @@ class CompareTests(unittest.TestCase):
     def test_server_refusal_raises(self):
         fake = FakeWistock(compare_charts=load("compare_charts_too_many"))
         with self.assertRaisesRegex(wd.WistockDataError, "最多 4 檔"):
-            using(fake, lambda: wd.compare_charts(["2330"]))
+            using(fake, lambda: wd.compare_charts(["SYN001"]))
 
     def test_bad_arguments(self):
-        for bad in ("2330", [], None, [""]):
+        for bad in ("SYN001", [], None, [""]):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 using(FakeWistock(), lambda: wd.compare_charts(bad))
 
@@ -281,7 +316,7 @@ class FinancialsAndBrokerTests(unittest.TestCase):
         self.assertEqual(df["item"].nunique(), 10)
         self.assertEqual(len(df), 80)
         row = df[(df["item"] == "營業毛利") & (df["period"] == "2026Q3")].iloc[0]
-        self.assertEqual(row["value"], 9923.79)
+        self.assertEqual(row["value"], 299.19)
         eps = df[df["item"] == "每股盈餘(元)"]
         self.assertTrue(eps["date"].is_monotonic_increasing)
         self.assertEqual(df.attrs["data_date"], "2026-12-16")
@@ -303,20 +338,20 @@ class FinancialsAndBrokerTests(unittest.TestCase):
 
     def test_financials_statement_is_validated(self):
         with self.assertRaises(ValueError):
-            using(FakeWistock(), lambda: wd.financials("2330", "profit"))
+            using(FakeWistock(), lambda: wd.financials("SYN001", "profit"))
         fake = FakeWistock(stock_financials=load("stock_financials_income"))
-        using(fake, lambda: wd.financials("2330", "balance", recent=4))
-        self.assertEqual(fake.calls[0][1], {"stock": "2330", "statement": "balance", "recent": 4})
+        using(fake, lambda: wd.financials("SYN001", "balance", recent=4))
+        self.assertEqual(fake.calls[0][1], {"stock": "SYN001", "statement": "balance", "recent": 4})
 
     def test_broker_tables(self):
         buy = wd.parse_broker_table(load("stock_table_buy"), "buy")
         self.assertEqual(list(buy.columns), wd.BROKER_COLUMNS)
-        self.assertEqual(buy.iloc[0].to_dict(), {"side": "buy", "broker_id": "9800", "broker": "元大", "lots": 1590.0,
-                                                 "avg_price": 2088.65, "amount_mn": 3329.21})
+        self.assertEqual(buy.iloc[0].to_dict(), {"side": "buy", "broker_id": "SB01", "broker": "合成券商01", "lots": 860.0,
+                                                 "avg_price": 146.68, "amount_mn": 126.14})
         self.assertEqual(buy.attrs["data_date"], "2026-12-17")
         sell = wd.parse_broker_table(load("stock_table_sell"), "sell")
         self.assertEqual(set(sell["side"]), {"sell"})
-        self.assertEqual(sell.iloc[0]["lots"], 2295.0)   # 賣超張數用正數表示，方向看 side
+        self.assertEqual(sell.iloc[0]["lots"], 920.0)   # 賣超張數用正數表示，方向看 side
 
     def test_broker_table_failures(self):
         raw = load("stock_table_buy")
@@ -326,12 +361,12 @@ class FinancialsAndBrokerTests(unittest.TestCase):
         with self.assertRaises(wd.WistockDataError):   # 拿賣超的表當買超解
             wd.parse_broker_table(load("stock_table_sell"), "buy")
         with self.assertRaises(ValueError):
-            using(FakeWistock(), lambda: wd.broker_table("2330", "both"))
+            using(FakeWistock(), lambda: wd.broker_table("SYN001", "both"))
 
     def test_broker_call_picks_the_right_table(self):
         fake = FakeWistock(stock_table=load("stock_table_sell"))
-        using(fake, lambda: wd.broker_table("2330", "sell"))
-        self.assertEqual(fake.calls[0][1], {"stock": "2330", "option": "BrkSellNet"})
+        using(fake, lambda: wd.broker_table("SYN001", "sell"))
+        self.assertEqual(fake.calls[0][1], {"stock": "SYN001", "option": "BrkSellNet"})
 
 
 @unittest.skipIf(wd is None, "沒有安裝 pandas")
@@ -341,13 +376,13 @@ class RankTests(unittest.TestCase):
         df = using(fake, lambda: wd.rank("成交量", top=20))
         self.assertEqual(list(df.columns), wd.RANK_COLUMNS)
         self.assertEqual(len(df), 20)
-        self.assertEqual(df.iloc[0].to_dict(), {"rank": 1, "code": "2409", "name": "友達", "industry": "光電", "value": 202461.0})
+        self.assertEqual(df.iloc[0].to_dict(), {"rank": 1, "code": "SYN001", "name": "合成股001", "industry": "資訊服務", "value": 88000.0})
         self.assertEqual((df.attrs["unit"], df.attrs["data_date"], df.attrs["total"]), ("張", "2026-12-16", 1963))
         self.assertTrue(df["value"].is_monotonic_decreasing)
 
     def test_units_differ_per_column(self):
         pct = using(FakeWistock(rank_stocks=load("rank_stocks_change_pct_asc")), lambda: wd.rank("漲跌幅", "asc", 5))
-        self.assertEqual((pct.attrs["unit"], pct.iloc[0]["value"]), ("%", -10.0))
+        self.assertEqual((pct.attrs["unit"], pct.iloc[0]["value"]), ("%", -9.8))
         cap = using(FakeWistock(rank_stocks=load("rank_stocks_market_cap")), lambda: wd.rank("市值", top=3))
         self.assertEqual(cap.attrs["unit"], "億")
 
@@ -409,7 +444,7 @@ class StrategiesTests(unittest.TestCase):
         fake = FakeWistock(run_strategies=load("run_strategies_intersection"))
         df = using(fake, lambda: wd.strategies(KEYS, min_hits=2, global_filters=[{"欄位": "市值", "op": "gt", "值": 0}]))
         self.assertEqual(list(df.columns), wd.STRATEGIES_COLUMNS)
-        self.assertEqual(list(df["code"]), ["6614", "4105", "7767", "8415"])
+        self.assertEqual(list(df["code"]), ["SYN001", "SYN002", "SYN003", "SYN004"])
         self.assertEqual(set(df["hits"]), {2})
         self.assertEqual((df.attrs["matched"], df.attrs["candidates"], df.attrs["data_date"]), (4, 54, "2026-12-16"))
         self.assertEqual(len(fake.calls), 1)   # 第一頁最後一筆已經低於門檻，不用再翻頁
@@ -480,7 +515,7 @@ class StrategyTests(unittest.TestCase):
         df = using(fake, lambda: wd.strategy("SMABullAlign", top=20))
         self.assertEqual(list(df.columns), ["code", "name", "industry", "收盤價"])
         self.assertEqual(len(df), 20)
-        self.assertEqual((df.iloc[0]["code"], df.iloc[0]["收盤價"]), ("5490", 48.4))
+        self.assertEqual((df.iloc[0]["code"], df.iloc[0]["收盤價"]), ("SYN001", 10.25))
         self.assertEqual(df["收盤價"].dtype, "float64")
         self.assertEqual(df.attrs["units"], {"收盤價": "元"})
         self.assertEqual((df.attrs["matched"], df.attrs["data_date"]), (101, "2026-12-17"))
@@ -507,7 +542,7 @@ class StrategyTests(unittest.TestCase):
         self.assertEqual(df.attrs["matched"], 0)
 
     def test_text_columns_stay_text_and_bad_codes_raise(self):
-        rows = [{"股號": "2330", "股名": "台積電", "訊號": "多頭"}, {"股號": "2317", "股名": "鴻海", "訊號": "整理"}]
+        rows = [{"股號": "SYN001", "股名": "合成股001", "訊號": "多頭"}, {"股號": "SYN003", "股名": "合成股003", "訊號": "整理"}]
         df = wd.build_strategy_frame(rows, "2026-12-17", 2, "X")
         self.assertEqual(list(df["訊號"]), ["多頭", "整理"])
         page = load("run_strategy_page1")
@@ -520,8 +555,8 @@ class StrategyTests(unittest.TestCase):
 class LookupTests(unittest.TestCase):
     def test_code_and_name(self):
         fake = FakeWistock(stock_snapshot=load("stock_snapshot"))
-        self.assertEqual(using(fake, lambda: wd.lookup("台積電")), {"code": "2330", "name": "台積電"})
-        self.assertEqual(fake.calls, [("stock_snapshot", {"stock": "台積電"})])
+        self.assertEqual(using(fake, lambda: wd.lookup("合成股001")), {"code": "SYN001", "name": "合成股001"})
+        self.assertEqual(fake.calls, [("stock_snapshot", {"stock": "合成股001"})])
 
     def test_unknown_stock_raises(self):
         with self.assertRaises(wd.WistockDataError):
@@ -539,10 +574,10 @@ class HealthTests(unittest.TestCase):
     def test_health_scores(self):
         df = wd.parse_health(load("stock_health"))
         self.assertEqual(list(df.columns), wd.HEALTH_COLUMNS)
-        self.assertEqual(df.set_index("facet")["score"].to_dict(), {"籌碼面": 5, "技術面": 0, "基本面": 7})
+        self.assertEqual(df.set_index("facet")["score"].to_dict(), {"籌碼面": 6, "技術面": 2, "基本面": 7})
         self.assertEqual(set(df["max_score"]), {10})
-        self.assertEqual((df.attrs["total_score"], df.attrs["total_max"]), (12, 30))
-        self.assertEqual((df.attrs["data_date"], df.attrs["stock"]), ("2026-12-16", "台積電"))
+        self.assertEqual((df.attrs["total_score"], df.attrs["total_max"]), (15, 30))
+        self.assertEqual((df.attrs["data_date"], df.attrs["stock"]), ("2026-12-16", "合成股001"))
         self.assertTrue(df.attrs["verdict"])
 
     def test_health_failures(self):
@@ -620,11 +655,11 @@ class ConnectionTests(unittest.TestCase):
         fake = FakeWistock(stock_price_history=load("stock_price_history"))
         token = wd._session.set(fake)
         try:
-            df = wd.sync.price("2330")
+            df = wd.sync.price("SYN001")
             self.assertEqual(len(df), 30)
 
             async def inside_loop():
-                return wd.sync.price("2330")
+                return wd.sync.price("SYN001")
             with self.assertRaisesRegex(RuntimeError, "await wd.price"):
                 run(inside_loop())
         finally:
