@@ -11,5 +11,5 @@ test('AI 盤後研究員範例的測試', { skip: !python && !process.env.CI && 
   assert.ok(python, 'CI 一定要有 Python 3.10 以上，不然這組測試等於沒跑');
   const r = spawnSync(python, ['-B', '-m', 'unittest', '-v', 'test_researcher'], { cwd, encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stderr, /Ran 61 tests/);
+  assert.match(r.stderr, /Ran 62 tests/);
 });

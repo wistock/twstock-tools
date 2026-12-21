@@ -134,7 +134,7 @@ jupyter nbconvert --clear-output --inplace starter.ipynb
 python -m unittest -v test_wistock_df test_chart_style test_notebook     # 不連網路
 ```
 
-測試資料在 `fixtures/`，是 Wistock 實際回傳存下來的（日 K 只留最後 30 筆）；測的內容包含正常、空資料、欄位缺失與格式錯誤要丟例外、日期與數字轉換、分頁與分批。`test_notebook` 檢查 `starter.ipynb` 沒有輸出與執行紀錄、程式語法正確、用到的函式都存在、每張圖都標資料來源。需要 pandas；沒裝 matplotlib 時，只跳過畫圖那一組。
+測試資料在 `fixtures/`，是依 Wistock 回傳結構合成的假資料（股號是 `SYN001` 這類虛構代號，股名、券商與數值都不是真的）；測的內容包含正常、空資料、欄位缺失與格式錯誤要丟例外、日期與數字轉換、分頁與分批。`test_notebook` 檢查 `starter.ipynb` 沒有輸出與執行紀錄、程式語法正確、用到的函式都存在、每張圖都標資料來源。需要 pandas；沒裝 matplotlib 時，只跳過畫圖那一組。
 
 ## 檔案
 
@@ -144,7 +144,7 @@ python -m unittest -v test_wistock_df test_chart_style test_notebook     # 不�
 | `wistock_df.py` | MCP 回傳轉 DataFrame：非同步函式加 `wd.sync` 同步版；解析函式不連網路、可單獨測 |
 | `chart_style.py` | 中文字型選擇、找不到時改英文、圖底標資料來源與日期 |
 | `requirements.txt` | 使用：mcp、pandas、matplotlib、jupyterlab（`requirements-test.txt` 只含跑測試要的兩個） |
-| `fixtures/` | 測試用的真實回傳 |
+| `fixtures/` | 測試用的合成資料，結構與 MCP 回傳一致 |
 | `docs/` | README 的圖（真實資料，圖底有標資料來源與資料日期） |
 
 ## 使用限制

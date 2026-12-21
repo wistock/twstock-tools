@@ -197,7 +197,7 @@ cp config.example.json config.json     # 自動讀取同資料夾的 config.json
 python -m unittest -v test_researcher     # 不連網路、不推送
 ```
 
-測試資料在 `fixtures/evidence.json`，是 Wistock 測試站的實際回傳（選股清單與 6 檔個股的健檢、籌碼、獲利成長）。AI 與推送都用假的 http 物件，並驗證呼叫次數與送出的內容；另外用本機的小伺服器測一次真正的 httpx 連線（沒有安裝 httpx 時只跳過這一組）。涵蓋：正常、空交集、AI 回非 JSON、AI 編造事實清單外的數字（被擋）、重試後成功、重試仍失敗、長訊息切段、重跑不重送、設定錯誤、推送失敗後只補送失敗的管道。
+測試資料在 `fixtures/evidence.json`，是依 Wistock 回傳結構合成的假資料（選股清單與 6 檔虛構個股 `SYN001`～`SYN006` 的健檢、籌碼、獲利成長，數值都不是真的）。AI 與推送都用假的 http 物件，並驗證呼叫次數與送出的內容；另外用本機的小伺服器測一次真正的 httpx 連線（沒有安裝 httpx 時只跳過這一組）。涵蓋：正常、空交集、AI 回非 JSON、AI 編造事實清單外的數字（被擋）、重試後成功、重試仍失敗、長訊息切段、重跑不重送、設定錯誤、推送失敗後只補送失敗的管道。
 
 ## 檔案
 
@@ -210,4 +210,4 @@ python -m unittest -v test_researcher     # 不連網路、不推送
 | `render.py` | 排成訊息、依長度切段 |
 | `push.py` | Telegram／webhook 推送與「推過了沒」的紀錄 |
 | `settings.py`、`transport.py`、`sources.py` | 設定與 `.env`、HTTP 薄層、重用其他範例的零件 |
-| `fixtures/` | 測試用的真實回傳 |
+| `fixtures/` | 測試用的合成資料，結構與 MCP 回傳一致 |
