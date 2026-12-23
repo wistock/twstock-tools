@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { gitFiles, NO_GIT } from '../scripts/git-files.mjs';
 
@@ -21,4 +23,16 @@ test('版控裡的每個圖片與影片都登記過，內容沒有被換掉', (t
   const bad = tracked.filter((f) => listed[f]?.sha256 !== sha(f)).map((f) => `${f}（目前指紋 ${sha(f)}）`);
   assert.deepEqual(bad, [], '這些圖片或影片沒有登記或內容變了：確認只含虛構資料後更新 scripts/media.json');
   assert.deepEqual(Object.keys(listed).filter((f) => !tracked.includes(f)), [], 'scripts/media.json 裡有已經不存在的檔案');
+});
+
+test('中文檔名的圖也列得到（git 預設會把它加引號跳脫）', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'media-'));
+  try {
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    fs.writeFileSync(path.join(dir, '走勢圖.png'), 'x');
+    execFileSync('git', ['add', '-A'], { cwd: dir });
+    assert.deepEqual(gitFiles(dir).filter((f) => MEDIA.test(f)), ['走勢圖.png']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
