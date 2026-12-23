@@ -16,7 +16,7 @@
 
 ![demo](apps/market-barometer/demo/demo.gif)
 
-🎬 [看 25 秒示範影片（有配樂）](apps/market-barometer/demo/demo.mp4)：真實操作錄影，畫面上是當天的真實資料；每一幕下方標出這張圖用的是哪一支 MCP 工具。
+🎬 [看 25 秒示範影片（有配樂）](apps/market-barometer/demo/demo.mp4)：真實操作錄影，畫面上的股票與數值全部是虛構的示範資料；每一幕下方標出這張圖用的是哪一支 MCP 工具。
 
 ## Wistock MCP 有什麼資料
 

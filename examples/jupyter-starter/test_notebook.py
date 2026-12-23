@@ -4,8 +4,12 @@
 程式語法正確、用到的 wd.xxx 都真的存在、每張圖都標資料來源。
 """
 import ast
+import contextlib
+import importlib.util
+import io
 import json
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -71,6 +75,14 @@ class NotebookTests(unittest.TestCase):
         text = json.dumps(nb, ensure_ascii=False)
         for word in ("testchat", "access_token", "refresh_token", "/home/", "oauth-"):
             self.assertNotIn(word, text)
+
+    @unittest.skipIf(wistock_df is None or importlib.util.find_spec("matplotlib") is None, "沒有安裝 pandas、matplotlib")
+    def test_readme_figures_can_be_redrawn_from_made_up_data(self):
+        import make_docs
+        with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()):
+            saved = make_docs.run_notebook(out)
+            self.assertTrue(all(path.stat().st_size > 0 for path in saved))
+        self.assertEqual(sorted(p.name for p in saved), sorted(p.name for p in (NOTEBOOK.parent / "docs").glob("*.png")))
 
 
 if __name__ == "__main__":

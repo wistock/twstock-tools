@@ -16,7 +16,7 @@
     "autostart": "node scripts/autostart.mjs install",
     "autostart:remove": "node scripts/autostart.mjs remove",
     "build:artifact": "node scripts/inline-wow.mjs",
-    "demo": "node scripts/record-demo.mjs",
+    "demo": "node scripts/demo-synthetic.mjs",
     "release": "node ../../scripts/release.mjs",
     "test": "node --test",
     "test:ui": "node scripts/smoke.mjs"
