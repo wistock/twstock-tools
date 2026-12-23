@@ -51,7 +51,7 @@ jupyter lab                                              # 在這個資料夾執
 ![三大法人與主力](docs/chips.png)
 ![全市場排名](docs/rank.png)
 
-圖上的資料是執行當天的真實資料（圖底有標日期），每天打開都會不一樣。圖是 matplotlib 畫的，不需要額外的繪圖套件。
+你跑出來的圖是執行當天的真實資料（圖底有標日期），每天打開都會不一樣；這份 README 裡的四張圖則是用虛構資料畫的（`python make_docs.py`）。圖是 matplotlib 畫的，不需要額外的繪圖套件。
 
 ## 在程式裡用
 
@@ -145,11 +145,12 @@ python -m unittest -v test_wistock_df test_chart_style test_notebook     # 不�
 | `chart_style.py` | 中文字型選擇、找不到時改英文、圖底標資料來源與日期 |
 | `requirements.txt` | 使用：mcp、pandas、matplotlib、jupyterlab（`requirements-test.txt` 只含跑測試要的兩個） |
 | `fixtures/` | 測試用的合成資料，結構與 MCP 回傳一致 |
-| `docs/` | README 的圖（真實資料，圖底有標資料來源與資料日期） |
+| `docs/` | README 的圖（虛構資料） |
+| `make_docs.py` | 用虛構資料重畫 `docs/` 的圖 |
 
 ## 使用限制
 
 - 資料限個人使用，不得轉售、整批下載或公開散布。請只查你需要的股票，並一檔一檔查。
-- README 裡的圖是當天資料的畫面，只用來示範，不是推薦任何股票。
+- README 裡的圖用虛構資料畫成，只用來示範圖的樣子。
 - 盤後資料，沒有盤中即時報價。
 - 這是範例，不是正式產品，內容也不是投資建議。

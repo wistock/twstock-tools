@@ -1,5 +1,5 @@
-// 用「真的在跑的晴雨表」錄示範影片：不攔截任何 API，畫面上的數字都是當天的真實資料。
-// 用法：npm run demo [-- 網址，預設 http://127.0.0.1:8787]（需 npx playwright install chromium 與 ffmpeg；在執行晴雨表的電腦上錄，才不用帶 ?k= 金鑰）
+// 錄示範影片：對晴雨表做真實操作錄影，畫面上的股票與數值全部虛構。
+// 不要直接跑這支——用 npm run demo（scripts/demo-synthetic.mjs 會起假資料源再呼叫它），公開的影片不得含真實行情或個股資料。
 // 錄完會接著跑 encode-demo.mjs 產生 demo.mp4（有配樂）與 demo.gif
 // 想拍到盤中戰情室要在交易時段（09:00～13:30）錄，並在設定頁開啟「盤中即時報價」。
 // 每一幕下方的字幕標出這張圖用的是哪一支 Wistock MCP 工具。
@@ -24,6 +24,10 @@ p.on('pageerror', (e) => errors.push(e.message));
 await p.addInitScript(() => {
   localStorage.seen = 1; // 不跳新手導覽
   addEventListener('DOMContentLoaded', () => {
+    const tag = document.createElement('div');
+    tag.textContent = '示範資料：股票與數值皆虛構';
+    tag.style.cssText = 'position:fixed;right:10px;top:8px;z-index:10001;padding:4px 10px;border-radius:6px;background:#b91c1c;color:#fff;font:600 15px system-ui,"Noto Sans TC",sans-serif;pointer-events:none';
+    document.body.append(tag);
     const st = document.createElement('style');
     // 錄影用：隱藏開發用的「資料來源站台」標籤；加上字幕條與片頭片尾卡
     st.textContent = `#testTag,#misWarn{display:none!important}

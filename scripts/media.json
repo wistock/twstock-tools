@@ -1,0 +1,38 @@
+{
+  "apps/market-barometer/dashboard/icon-192.png": {
+    "sha256": "a1b3703730dee5d87f9e79fd9b5a1bcceb66c936fb6f86109c4946b5ef6d2d51",
+    "source": "圖示，不含資料"
+  },
+  "apps/market-barometer/dashboard/icon-512.png": {
+    "sha256": "322614f1a28f230c7933465a7b4faca65d5248fbe961f8ebeb50c12dc049fab8",
+    "source": "圖示，不含資料"
+  },
+  "apps/market-barometer/demo/demo.gif": {
+    "sha256": "0931d393a10e067f91a9e16d7facab4c7a448dd41afe743ee919e0aa8e0126c4",
+    "source": "虛構資料：npm run demo"
+  },
+  "apps/market-barometer/demo/demo.mp4": {
+    "sha256": "7a00b6c402b2bab7768afc59ec34a8aaa62481deaa78c59a956c4a801bfcba4b",
+    "source": "虛構資料：npm run demo"
+  },
+  "examples/jupyter-starter/docs/chips.png": {
+    "sha256": "746c3d7bb2f4de6fb1663df78004efa3d697a700dca66a6a93b342ae90f14420",
+    "source": "虛構資料：python make_docs.py"
+  },
+  "examples/jupyter-starter/docs/kline.png": {
+    "sha256": "47e6bb1dae8d7b8ee542bce88f030962e946abba58e5ab1836d56af8f694b899",
+    "source": "虛構資料：python make_docs.py"
+  },
+  "examples/jupyter-starter/docs/margins.png": {
+    "sha256": "ec508324ded07f7d2c44d4732e9bdc0f8c3f8629d1566b9a7d114e9cf3c9e3ee",
+    "source": "虛構資料：python make_docs.py"
+  },
+  "examples/jupyter-starter/docs/rank.png": {
+    "sha256": "01f1840cb9f68043e4718b1fdde6c8fe0b07cb1d10f41eeceabcdf71fd162bd0",
+    "source": "虛構資料：python make_docs.py"
+  },
+  "examples/signal-backtest/docs/report-demo.png": {
+    "sha256": "ab2b81577d70d833a20ed52db8967665928685f050a26f78ac2c008ff81ebc14",
+    "source": "虛構資料：backtest.py --demo"
+  }
+}

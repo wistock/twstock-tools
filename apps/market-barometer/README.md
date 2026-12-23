@@ -6,7 +6,7 @@
 
 ![demo](demo/demo.gif)
 
-🎬 [Watch the 25-second demo, with music](demo/demo.mp4) — a real screen recording on real data; the caption under each scene names the Wistock MCP tool behind that chart.
+🎬 [Watch the 25-second demo, with music](demo/demo.mp4) — a real screen recording of the dashboard running on **made-up demo data** (the stocks and numbers are fictional); the caption under each scene names the Wistock MCP tool behind that chart.
 
 > ⚠ **An example, not a product.** Read the [disclaimer](../../DISCLAIMER.md) first — downloading or using this project means you agree to it. This is an open-source **example** of the Wistock MCP data source, shared for reference, use and modification. It is **not an official Wistock product**; Wistock does not endorse it and accepts no liability for its use. Nothing here is investment advice. The other public data sources it calls (e.g. TWSE realtime quotes) are reference code too — assess the risks, follow their terms, or swap in your own sources.
 

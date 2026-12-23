@@ -97,18 +97,18 @@ const health = (stock) => ({
 });
 const levels = ['低估價', '偏低價', '觀察價', '合理價', '偏高價', '高估價'];
 const angles = {
-  籌碼: { 圖表數列: [{ 圖表: '大戶與羊群', 項目: '大戶持股', 數列: { '2026-11-27': 84.09, '2026-12-04': 84.17 } }] },
+  籌碼: { 圖表數列: [{ 圖表: '大戶與羊群', 項目: '大戶持股', 數列: { '2026-11-27': 60.1, '2026-12-04': 60.2 } }] },
   估值: {
     圖表數列: [
-      ...levels.map((n, i) => ({ 圖表: '本益比河流圖', 項目: n, 整段相同: { 值: [930, 1443, 1955, 2467, 2979, 3491][i] } })),
-      { 圖表: '本益比河流圖', 項目: '收盤價', 數列: { '2026-12-03': 2315, '2026-12-04': 2260 } },
+      ...levels.map((n, i) => ({ 圖表: '本益比河流圖', 項目: n, 整段相同: { 值: [500, 700, 900, 1100, 1300, 1500][i] } })),
+      { 圖表: '本益比河流圖', 項目: '收盤價', 數列: { '2026-12-03': 1020, '2026-12-04': 1000 } },
     ],
-    '河流位階（程式依收盤與價位算好）': ['收盤 2,260 落在本益比河流「觀察到合理」區'],
+    '河流位階（程式依收盤與價位算好）': ['收盤 1,000 落在本益比河流「觀察到合理」區'],
   },
   獲利成長: {
     圖表數列: [
-      { 圖表: '營收概況', 項目: '月營收', 數列: { '2026年09月': 5118.57, '2026年10月': 5868.9 } },
-      { 圖表: '營收概況', 項目: '營收YOY', 數列: { '2026年10月': 59.7 } },
+      { 圖表: '營收概況', 項目: '月營收', 數列: { '2026年09月': 500, '2026年10月': 550 } },
+      { 圖表: '營收概況', 項目: '營收YOY', 數列: { '2026年10月': 10 } },
     ],
   },
 };
@@ -138,7 +138,7 @@ test('自選股增刪、更新資料、複合選股、歷史不重複', async ()
   assert.equal((await build(app)).error, null);
   const t = await app.get('/data/today.json');
   assert.equal(t.stocks.length, 2);
-  assert.equal(t.stocks[0].holders.major.pct, 84.17);
+  assert.equal(t.stocks[0].holders.major.pct, 60.2);
   assert.equal(t.stocks[0].river.levels.length, 6);
   assert.equal(t.picks[0].code, '2383');
   assert.equal(t.picks[0].warn.length, 1);
@@ -354,7 +354,7 @@ test('沒設定 AI：解說直接拒絕，不會偷跑 claude', async () => {
 });
 
 test('盤中解說：寫入 live-ai.json 且每段 ≤70 字', async () => {
-  const quote = { c: '2330', z: '1000', y: '990', h: '1005', l: '990', u: '1089', w: '891', v: '5000', t: '09:06:00' };
+  const quote = { c: 'D101', z: '1000', y: '990', h: '1005', l: '990', u: '1089', w: '891', v: '5000', t: '09:06:00' };
   const twse = http.createServer((q, s) => s.end(JSON.stringify({ msgArray: [quote] })));
   const port = await listen(twse);
   const ai = JSON.stringify({ choices: [{ message: { content: JSON.stringify({ gauge: '長'.repeat(100), race: '短' }) } }] });
