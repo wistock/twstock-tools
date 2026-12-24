@@ -16,7 +16,7 @@ description: 族群輪動：比較幾個類股或概念股近 1／5／20 日的�
 
 ## 共同規則（每次都要遵守）
 
-1. **只用 Wistock MCP 回傳的數字**。查不到、權限不足或工具失敗，就照實寫「查不到」並說明原因，不要估、不要補、不要用記憶中的數字。帳號還沒開通時，請使用者到 https://www.wistock.ai/mcp/?src=dev 按「開通」開始 30 天免費體驗（每個帳號一次）；已體驗過或級別不足，請洽 Wistock 官方 LINE `@wistock`。
+1. **只用 Wistock MCP 回傳的數字**。查不到、權限不足或工具失敗，就照實寫「查不到」並說明原因，不要估、不要補、不要用記憶中的數字。帳號還沒開通時，請使用者到 https://www.wistock.ai/mcp/?src=dev 按「開通」就能免費使用，再送 30 天進階版（每個帳號一次）；已開通過仍無法使用，請洽 Wistock 官方 LINE `@wistock`。
 2. **每張圖、每個數字都標資料日期**（工具回傳的資料日期／期別）。週資料（大戶、羊群）要跟上一週比，不是跟前一天比。
 3. **出圖**：做成單一 HTML 檔。先判斷這個環境能不能載入外部程式庫，再選畫法：
    - **能載入**（claude.ai 的 HTML artifact、用瀏覽器打開的 HTML 檔）：用 ECharts（`https://cdnjs.cloudflare.com/ajax/libs/echarts/5.5.1/echarts.min.js`）。

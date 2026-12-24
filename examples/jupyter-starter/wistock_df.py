@@ -55,7 +55,7 @@ class WistockDataError(ValueError):
 
 
 class NeedAccess(RuntimeError):
-    """帳號沒開通 MCP，或級別不含這項功能。訊息裡有 30 天免費體驗的連結。"""
+    """帳號沒開通 MCP，或級別不含這項功能。訊息裡有免費開通的連結。"""
 
 
 def __getattr__(name):
@@ -91,7 +91,7 @@ def _access_error(message):
         what = "你的 Wistock 帳號還沒有開通 MCP"
     else:
         what = "你的帳號可以用 MCP，但目前的級別不含這項功能"
-    return NeedAccess(f"{what}。可以先開通 30 天免費體驗（每個帳號一次）：{TRIAL_URL}；體驗過或有問題，請洽官方 LINE @wistock。")
+    return NeedAccess(f"{what}。可以先免費開通（再送 30 天進階版，每個帳號一次）：{TRIAL_URL}；已開通過或有問題，請洽官方 LINE @wistock。")
 
 
 async def _guarded_call(wc, client, tool, args):
