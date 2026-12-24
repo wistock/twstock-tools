@@ -33,7 +33,7 @@ python backtest.py --demo        # 用內建的假資料，輸出 out/demo/repor
 
 ## 開始
 
-需要 Python 3.10 以上，以及已開通 MCP 的 Wistock 帳號（[30 天免費體驗](https://www.wistock.ai/mcp/?src=dev)）。登入與授權換新直接重用 [`../python-automation/wistock_client.py`](../python-automation/README.md)，不會再複製一份。
+需要 Python 3.10 以上，以及已開通 MCP 的 Wistock 帳號（[免費開通](https://www.wistock.ai/mcp/?src=dev)，再送 30 天進階版）。登入與授權換新直接重用 [`../python-automation/wistock_client.py`](../python-automation/README.md)，不會再複製一份。
 
 ```bash
 python -m venv .venv && . .venv/bin/activate     # Windows：.venv\Scripts\activate

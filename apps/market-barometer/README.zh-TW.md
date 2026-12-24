@@ -5,7 +5,7 @@
 ![demo](demo/demo.gif)
 
 ## 沒有 MCP 使用權限？
-登入後若看到「需要取得額外權限」或畫面顯示取得權限的步驟：打開[30 天免費體驗](https://chat.wistock.ai/invite/mcp?code=WMCP-DEV&utm_source=github&utm_medium=developer&utm_campaign=mcp-invite-2701)，登入並同意條款（每個帳號一次；已體驗過請洽 [Wistock 官方 LINE `@wistock`](https://line.me/R/ti/p/%40wistock)）→ 回到工具按「立即更新 Wistock 資料」（授權沒完成的話再登入一次）。
+登入後若看到「需要取得額外權限」或畫面顯示取得權限的步驟：打開[免費開通頁](https://chat.wistock.ai/invite/mcp?code=WMCP-DEV&utm_source=github&utm_medium=developer&utm_campaign=mcp-invite-2701)，登入並同意條款（免費使用，再送 30 天進階版；已開通過請洽 [Wistock 官方 LINE `@wistock`](https://line.me/R/ti/p/%40wistock)）→ 回到工具按「立即更新 Wistock 資料」（授權沒完成的話再登入一次）。
 
 ## 換成自己的 Logo
 設定頁 ⑥ 上傳 PNG／JPG／WebP（500 KB 以內），或直接把檔案放成 `data/logo.png`。

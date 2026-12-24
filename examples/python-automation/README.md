@@ -9,7 +9,7 @@
 
 ## 開始
 
-需要 Python 3.10 以上，以及已開通 MCP 的 Wistock 帳號（[30 天免費體驗](https://www.wistock.ai/mcp/?src=dev)）。
+需要 Python 3.10 以上，以及已開通 MCP 的 Wistock 帳號（[免費開通](https://www.wistock.ai/mcp/?src=dev)，再送 30 天進階版）。
 
 ```bash
 python -m venv .venv && . .venv/bin/activate     # Windows：.venv\Scripts\activate

@@ -6,7 +6,7 @@
 
 ## 三步開始
 
-需要 Python 3.10 以上，以及已開通 MCP 的 Wistock 帳號（[30 天免費體驗](https://www.wistock.ai/mcp/?src=dev)）。登入與授權換新直接重用 [`../python-automation/wistock_client.py`](../python-automation/README.md)，不會再複製一份。
+需要 Python 3.10 以上，以及已開通 MCP 的 Wistock 帳號（[免費開通](https://www.wistock.ai/mcp/?src=dev)，再送 30 天進階版）。登入與授權換新直接重用 [`../python-automation/wistock_client.py`](../python-automation/README.md)，不會再複製一份。
 
 ```bash
 pip install -r requirements.txt                          # 建議先 python -m venv .venv 並啟用（Windows：.venv\Scripts\activate）
@@ -17,7 +17,7 @@ jupyter lab                                              # 在這個資料夾執
 筆記本第一格會檢查連線：
 
 - **還沒登入**：訊息會告訴你執行上面第二行，登完回來重跑那一格。
-- **帳號還沒開通 MCP，或級別不含這項功能**：訊息裡有 [30 天免費體驗](https://www.wistock.ai/mcp/?src=dev) 的連結（每個帳號一次）；體驗過或有其他問題，請洽 [Wistock 官方 LINE `@wistock`](https://line.me/R/ti/p/%40wistock)。
+- **帳號還沒開通 MCP，或級別不含這項功能**：訊息裡有[免費開通](https://www.wistock.ai/mcp/?src=dev)的連結（再送 30 天進階版，每個帳號一次）；有其他問題，請洽 [Wistock 官方 LINE `@wistock`](https://line.me/R/ti/p/%40wistock)。
 - 成功會印出「已連線…；最新資料日期 …」。
 
 ## 一定要先知道：資料的限制
@@ -100,7 +100,7 @@ hits = wd.sync.strategies(["MajorBrkTopNContBuy", "PriceNewRecord"], min_hits=2)
 | 例外 | 意思 | 怎麼辦 |
 |---|---|---|
 | `LoginRequired`（`wd.LoginRequired`） | 還沒登入或登入失效 | 執行 `python ../python-automation/wistock_client.py login` |
-| `wd.NeedAccess` | 帳號沒開通 MCP，或級別不含這項功能 | 訊息裡有 30 天免費體驗連結 |
+| `wd.NeedAccess` | 帳號沒開通 MCP，或級別不含這項功能 | 訊息裡有免費開通連結 |
 | `wd.WistockDataError` | 回傳的內容不能用：查無此股、缺欄位、日期或數字格式壞掉、`compare_charts` 少比了幾檔、分頁途中資料剛好更新 | 訊息會寫是哪個工具、哪個欄位；伺服器的說明（例如「查無歷史股價」）會附在後面 |
 | `ValueError` | 你傳的參數不合法（空的股名、`top=0`…） | 在送出前就擋下，沒有送出任何查詢 |
 
