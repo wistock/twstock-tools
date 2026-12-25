@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.wistock/wistock-mcp",
+  "title": "Wistock 台股 MCP (Taiwan Stocks)",
+  "description": "Taiwan stock data after market close: health checks, broker flows, valuation, screeners. 台股盤後資料",
+  "version": "1.0.0",
+  "websiteUrl": "https://www.wistock.ai/mcp/?src=dev",
+  "repository": {
+    "url": "https://github.com/wistock/twstock-tools",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://chat.wistock.ai/mcp"
+    }
+  ]
+}
