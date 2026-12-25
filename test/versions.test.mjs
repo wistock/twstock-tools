@@ -18,6 +18,8 @@ test('版控裡每個帶 version 的設定檔都列在發版清單（範本與 l
   const tracked = gitFiles(ROOT, ['*.json']);
   if (!tracked) return t.skip(NO_GIT);
   const withVersion = tracked.filter((f) => {
+    // server.json 是官方 MCP 目錄的上架資料：version 是目錄條目的版本，改內容就要換號，不跟工具一起發版
+    if (f === 'server.json') return false;
     if (f === 'package-lock.json' || f.startsWith('templates/') || f.includes('/data/') || f.endsWith('roadmap.json')) return false;
     return 'version' in JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   });
