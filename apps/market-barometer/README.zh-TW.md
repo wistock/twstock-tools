@@ -69,7 +69,7 @@
 | 平台 | 方式 | 限制 |
 |---|---|---|
 | Claude Code | `/plugin install market-barometer --marketplace wistock/twstock-tools` | 完整功能 |
-| Claude 網頁/App | Customize → Plugins → Add marketplace `wistock/twstock-tools`，裝「台股圖表分析」 | 可對話查詢與出圖；無法寫本機 `today.json` |
+| Claude 網頁/桌面版 | Customize（網頁版可直接開 <https://claude.ai/customize>）→ Plugins → Add → Add marketplace → Add from a repository，輸入 `wistock/twstock-tools`，裝「台股圖表分析」 | 可對話查詢與出圖；無法寫本機 `today.json` |
 | Gemini CLI | `gemini extensions install <repo-url>`（`gemini-extension.json`） | 完整功能 |
 | Gemini 網頁 | — | 不能裝 extension，無 MCP |
 | ChatGPT | 開發者模式新增自訂 MCP 連接器（同一 URL） | 沒有本 repo 的 plugin 格式；僅對話查詢 |
