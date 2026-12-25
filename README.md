@@ -28,6 +28,7 @@
 | 貴不貴 | `stock_angle`（估值） | 本益比河流：現價落在這檔自己歷史區間的哪一段 |
 | 業績有沒有在成長 | `stock_angle`（獲利成長）、`stock_financials` | 月營收與年增率、EPS、財報三表 |
 | 幫我選股 | `list_strategies`、`run_strategy`、`run_strategies` | **現成的量化選股策略**（籌碼、財報、價量、估值），可加條件、可取多策略交集 |
+| 同業比一比 | `compare_charts` | 最多 4 檔把同一個指標疊在一起看，例如毛利率與營益率、營收、EPS、籌碼集中度 |
 | 全市場排名 | `rank_stocks` | 依任一欄排序，例如成交量、漲幅、外資買超 |
 | 族群與 ETF | `industry_info`、`etf_list`、`etf_profile` | 類股、產業、概念股的成分與強弱；ETF 介紹、配息與技術讀數 |
 | 走勢與價格 | `stock_kline`、`stock_chart`、`stock_price_history`、`stock_snapshot` | K 線加技術指標、單一指標線圖、歷史日 K、當日數字 |
@@ -45,18 +46,20 @@
 3. **排程自動跑：用 Python**。原本就在接 API 抓資料的人，看 [`examples/python-automation`](examples/python-automation/README.md)：登入一次，之後每天自動查、有變化才通知，不需要 AI。要驗證選股策略有沒有用，看 [`examples/signal-backtest`](examples/signal-backtest/README.md)：每晚把當天的策略名單存進 SQLite，累積後算出訊號之後 1／5／10／20 日的報酬並對照 0050，輸出 CSV 與報告。想要每晚自動篩出多策略交集、讓 AI 只根據查到的數字寫三行理由並推到手機，看 [`examples/ai-researcher`](examples/ai-researcher/README.md)：理由裡的每個數字都由程式核對出處，AI 編造的就不送。習慣用 Jupyter 與 pandas 分析的人，看 [`examples/jupyter-starter`](examples/jupyter-starter/README.md)：登入一次，MCP 的資料一行變成 DataFrame，附 5 段分析筆記本（日 K 均線、多檔毛利率、三大法人、全市場排名、多策略交集選股）。
 4. **先看成品：跑台股晴雨表**。照下方〈直接用〉三步裝好，打開就是你自選股的每日健檢、籌碼、估值、選股儀表板。
 
+**第一次接，或不確定哪裡壞掉？** 先跑 [`examples/connection-check`](examples/connection-check/README.md)：一個指令逐項檢查連線、登入與權限，產出一頁可以貼給別人看的診斷報告（不含授權資料與自選股名單）。
+
 ## 裝進 Claude（不用下載程式）
 
 本 repo 也是一個 Claude 外掛市集。裝「**台股圖表分析**」（`tw-stock-charts`）會一次得到 Wistock MCP 連線和 9 個出圖技能，之後我們更新，你的 Claude 也會跟著更新。
 
 **Claude 網頁版／桌面版**
 
-1. 打開 Claude（網頁版或桌面版畫面相同），左邊選單按 **外掛程式（Plugins）** → 右上 **新增** → **新增市集** → **從存放庫新增**，輸入 `wistock/twstock-tools`，選「使用」後按 **同步**。
+1. 打開 Claude 的 **Customize** 頁（網頁版可直接開 <https://claude.ai/customize>；桌面版從左邊選單進入，新版介面找不到時看左邊選單的 **Explore**）→ **外掛程式（Plugins）** 分頁 → 右上 **新增** → **新增市集** → **從存放庫新增**，輸入 `wistock/twstock-tools`，選「使用」後按 **同步**。
 2. 點「台股圖表分析」→ **新增**，再按 `wistock` 那一列的 **連接**。跳出「新增自訂連接器」設定視窗時不用改，往下捲按 **新增**；接著登入 Wistock；第一次使用會先出現加送的 30 天進階版（到期自動回到免費版，不會扣款），看完條款勾選、按「開始 30 天免費體驗」，再按「同意並連線」。
 3. 開新對話說「幫我做台積電 2330 的個股戰情卡」。第一次會問能不能使用 Wistock 的工具，按 **一律允許**。
+4. 打開這個市集的 **Sync automatically**，以後有新版會自動同步。
 
 Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍可透過外掛安裝。但外掛裡的 Wistock 連線本身就是自訂連接器，免費版裝好後就不能再手動新增其他自訂連接器，要加其他 MCP 也只能透過外掛。免費版用量有限，連續做幾張大圖後可能要等幾小時。
-3. 打開這個市集的 **Sync automatically**，以後有新版會自動同步。
 
 **Claude Code**
 
@@ -125,6 +128,7 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 | 範例 | 位置 | 用到的 Wistock MCP 工具 | 說明 |
 |---|---|---|---|
 | 台股晴雨表 | [`apps/market-barometer`](apps/market-barometer/README.zh-TW.md) | `list_watchlist`、`stock_health`、`stock_angle`、`list_strategies`、`run_strategy` | 自選股健檢、籌碼、估值、營收、複合選股；另可選用證交所盤中報價做盤中戰情室 |
+| MCP 連線健檢 | [`examples/connection-check`](examples/connection-check/README.md) | `list_watchlist`、`stock_snapshot`、`stock_health`、`list_strategies` | 只讀不寫，逐項回報成功、未登入、沒有權限、查不到資料、逾時或其他錯誤，附資料日期與下一步；輸出終端機表格與 Markdown 報告，另有 `--demo` 虛構資料示範 |
 | Python 排程自動化 | [`examples/python-automation`](examples/python-automation/README.md) | `list_watchlist`、`stock_angle` | 每天查自選股的主力與籌碼集中度，達到條件才通知，附圖表與 CSV |
 | Python 策略訊號回測器 | [`examples/signal-backtest`](examples/signal-backtest/README.md) | `run_strategies`、`stock_price_history` | 每晚收錄當天的策略選股名單（名單只有當天，要自己累積），算訊號後 1／5／10／20 日報酬並對照 0050；輸出 CSV 可接自己的回測系統，另有 `--demo` 假資料示範報告 |
 | Python AI 盤後研究員 | [`examples/ai-researcher`](examples/ai-researcher/README.md) | `run_strategies`、`stock_health`、`stock_angle` | 每晚取多策略交集的前幾檔，查佐證數字整理成事實清單，請 AI（任何 OpenAI 相容服務或本機 Ollama）只根據清單寫三行理由與「哪個數字變了理由就不成立」；程式核對每個數字與引用，沒通過的不送；推送到 Telegram、Discord、Slack，附 `--no-llm`（不需要 AI key） |
