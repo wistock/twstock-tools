@@ -126,6 +126,36 @@ def summary_table(summary, bench_name):
             f"<th>超額</th><th>勝率</th><th>贏過{e(bench_name)}</th></tr></thead><tbody>{rows}</tbody></table></div>")
 
 
+def day_list(days, limit=6):
+    """日期清單，太長只列最近幾天。"""
+    shown = "、".join(d[5:].replace("-", "/") for d in days[-limit:])
+    return shown if len(days) <= limit else f"最近的是 {shown}"
+
+
+def horizon_text(x):
+    if x["wait"] is None:
+        return "還沒有訊號"
+    if x["wait"]:
+        return f"第一筆再等 {x['wait']} 個交易日"
+    lacking = f"，{x['nodata']} 筆缺價格" if x["nodata"] else ""
+    return f"已到期 {x['done']}／{x['total']} 筆{lacking}"
+
+
+def progress_section(p):
+    """累積進度：剛開始收的人先看這裡，才知道空白的圖是還沒到期，不是壞掉。"""
+    if not p["days"]:
+        return ""
+    rows = "".join(
+        f'<div class="pr"><span>持有 {h} 日</span><span class="bar"><i style="width:{100 * x["done"] / x["total"] if x["total"] else 0:.0f}%"></i></span>'
+        f"<span>{e(horizon_text(x))}</span></div>" for h, x in p["horizons"].items())
+    missed = (f'中間漏收 <b>{len(p["missed"])}</b> 天：{e(day_list(p["missed"]))}。名單過了就查不到，補不回來；這幾天的訊號不在下面的統計裡。'
+              if p["missed"] else "中間沒有漏收。")
+    behind = (f'<p class="box warn">最近 {len(p["behind"])} 個交易日還沒收：{e(day_list(p["behind"]))}。請確認排程有在跑。</p>' if p["behind"] else "")
+    if p["stale"]:
+        behind += f'<p class="box warn">基準價格只到 {e(p["stale"])}，之後有沒有漏收還看不出來。</p>'
+    return f'<h2>累積進度</h2><p>已收 <b>{p["days"]}</b> 個交易日，{missed}</p>{behind}{rows}'
+
+
 def ret_cell(sig, h):
     st = sig["status"][h]
     if st == "pending":
@@ -155,11 +185,14 @@ h1{margin:0 0 4px}h2{margin:28px 0 6px;border-top:2px solid #1f3a5f;padding-top:
 .t{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:4px 8px;border-bottom:1px solid #e3e5e8;text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}thead th{background:#f3f5f8}.up{color:#c0392b}.down{color:#2e7d5b}.mute{color:#888}
 .box{background:#f6f8fb;border-left:4px solid #1f3a5f;padding:8px 12px;margin:10px 0}.warn{background:#fff6e5;border-left-color:#d98e04}
-.demo{background:#fdecea;border:2px solid #c0392b;color:#8a1c12;padding:8px 12px;font-weight:700;margin:10px 0}.k{color:#555;font-size:14px}"""
+.demo{background:#fdecea;border:2px solid #c0392b;color:#8a1c12;padding:8px 12px;font-weight:700;margin:10px 0}.k{color:#555;font-size:14px}
+.pr{display:grid;grid-template-columns:76px 1fr 200px;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.bar{height:12px;background:#e6e9ee;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:#1f3a5f}
+@media(max-width:480px){.pr{grid-template-columns:76px 1fr}.pr span:last-child{grid-column:2}}"""
 
 
 def render(result, meta):
-    """meta 需要：demo、bench{code,name}、days、per_day、strategies、min_hits、note、note_days、failures。"""
+    """meta 需要：demo、bench{code,name}、days、per_day、strategies、min_hits、note、note_days、progress、failures。"""
     bench_name = meta["bench"]["name"]
     summary, signals = result["summary"], result["signals"]
     hs = list(summary)
@@ -185,7 +218,7 @@ def render(result, meta):
         parts.append('<p class="box warn">基準的交易日有缺口（超過 12 天沒有資料），交易日計數可能不準。</p>')
     if meta["failures"]:
         parts.append(f'<p class="box warn">有 {len(meta["failures"])} 檔的價格沒抓到：{e("、".join(f.split("：")[0] for f in meta["failures"]))}</p>')
-    parts += ["<h2>各持有天數的平均報酬</h2>", return_chart(summary, bench_name),
+    parts += [progress_section(meta["progress"]), "<h2>各持有天數的平均報酬</h2>", return_chart(summary, bench_name),
               "<h2>勝率</h2><p class=\"k\">報酬大於 0 的比例；虛線是 50%。只計已到期的訊號。</p>", win_chart(summary),
               summary_table(summary, bench_name),
               "<p class=\"k\">平均是每筆訊號等權重；同一天的訊號、同一檔連續幾天的訊號彼此不獨立，不要當成獨立樣本看。"

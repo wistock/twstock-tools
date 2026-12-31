@@ -283,6 +283,107 @@ class Returns(unittest.TestCase):
         self.assertEqual((rows[0]["ret_1d"], rows[0]["ret_5d"], rows[0]["bench_ret_1d"]), ("0.00", "", "3.77"))
 
 
+class Progress(unittest.TestCase):
+    """三檔基準日曆自己排，訊號與收錄日自己指定。"""
+    CAL = [f"2026-12-{d:02d}" for d in (1, 2, 3, 4, 7, 8, 9)]
+
+    def make(self, runs, signals):
+        conn = store.open_db(":memory:")
+        self.addCleanup(conn.close)
+        store.upsert_prices(conn, "0050", [(d, 100, 100.0, 1) for d in self.CAL])
+        store.upsert_prices(conn, "SYN001", [(d, 10, 10.0, 1) for d in self.CAL])
+        for d in runs:
+            conn.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?)", (d, d, '["a","b"]', 2, 1, 1, ""))
+        for d in signals:
+            conn.execute("INSERT INTO signals VALUES (?,?,?,?,?,?,?,?,?)", (d, "SYN001", "x", "", 2, 2, "[]", "", 10))
+        return conn, backtest.progress(conn, backtest.compute(conn, "0050"), "0050")
+
+    def test_missed_days_are_trading_days_between_first_and_last_run(self):
+        _, p = self.make(["2026-12-02", "2026-12-04", "2026-12-09"], ["2026-12-02"])
+        self.assertEqual((p["days"], p["missed"], p["behind"]), (3, ["2026-12-03", "2026-12-07", "2026-12-08"], []))  # 週末與第一次收錄之前不算
+
+    def test_days_after_the_last_run_are_reported_separately(self):
+        _, p = self.make(["2026-12-02", "2026-12-03", "2026-12-04"], ["2026-12-02"])
+        self.assertEqual((p["missed"], p["behind"]), ([], ["2026-12-07", "2026-12-08", "2026-12-09"]))
+        self.assertIn("請確認排程", backtest.status_text(p))
+
+    def test_waiting_days_match_when_the_first_signal_matures(self):
+        _, p = self.make(["2026-12-02"], ["2026-12-02"])          # 之後有 5 個交易日
+        self.assertEqual([p["horizons"][h]["wait"] for h in (1, 5, 10, 20)], [0, 0, 5, 15])
+        self.assertEqual([p["horizons"][h]["done"] for h in (1, 5, 10, 20)], [1, 1, 0, 0])
+        self.assertIn("第一筆再等 5 個交易日", backtest.status_text(p))
+
+    def test_first_day_and_no_signal_days_do_not_crash(self):
+        _, p = self.make(["2026-12-09"], ["2026-12-09"])
+        self.assertEqual([x["wait"] for x in p["horizons"].values()], [1, 5, 10, 20])
+        _, p = self.make(["2026-12-09"], [])                       # 收了但沒有股票達到門檻
+        self.assertIn("還沒有訊號", backtest.status_text(p))
+        _, p = self.make([], [])
+        self.assertEqual((backtest.status_text(p), report.progress_section(p)), ("還沒有收錄任何一天", ""))
+
+    def test_old_benchmark_prices_do_not_claim_nothing_was_missed(self):
+        conn, _ = self.make(["2026-12-01", "2026-12-02", "2026-12-09"], ["2026-12-01"])
+        conn.execute("DELETE FROM prices WHERE day > '2026-12-02'")
+        p = backtest.progress(conn, backtest.compute(conn, "0050"), "0050")
+        self.assertEqual(p["stale"], "2026-12-02")
+        self.assertIn("還看不出來", backtest.status_text(p))
+        self.assertIn("還看不出來", report.progress_section(p))
+
+    def test_long_silence_is_mentioned_but_a_weekend_is_not(self):
+        _, p = self.make(["2026-12-04"], ["2026-12-04"])
+        day = backtest.datetime.date
+        self.assertNotIn("天前", backtest.status_text(p, day(2026, 12, 7)))
+        self.assertIn("最後一次收錄是 10 天前", backtest.status_text(p, day(2026, 12, 14)))
+
+    def test_status_works_when_no_stock_ever_matched(self):
+        with tempfile.TemporaryDirectory() as t:
+            db = Path(t) / "s.db"
+            conn = store.open_db(db)
+            err = StringIO()
+            with redirect_stderr(err):
+                self.assertEqual(backtest.main(["--status", "--db", str(db)]), 1)
+            self.assertIn("還沒有收錄任何一天", err.getvalue())
+            conn.execute("INSERT INTO runs VALUES ('2026-12-09','x','[]',2,0,0,'')")
+            store.upsert_prices(conn, "0050", [("2026-12-09", 1, 1.0, 1)])
+            conn.commit()
+            conn.close()
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(backtest.main(["--status", "--db", str(db)]), 0)
+            self.assertIn("還沒有訊號", out.getvalue())
+
+    def test_missing_prices_are_not_hidden_as_matured(self):
+        conn, _ = self.make(["2026-12-02"], ["2026-12-02"])
+        conn.execute("DELETE FROM prices WHERE code = 'SYN001'")
+        p = backtest.progress(conn, backtest.compute(conn, "0050"), "0050")
+        self.assertIn("已到期 0／1 筆，1 筆缺價格", backtest.status_text(p))
+
+    def test_long_list_of_missed_days_is_shortened(self):
+        text = report.day_list([f"2026-11-{d:02d}" for d in range(1, 11)])
+        self.assertTrue(text.startswith("最近的是 11/05") and text.endswith("11/10"))
+
+    def test_status_command_writes_nothing_and_works_before_prices(self):
+        with tempfile.TemporaryDirectory() as t:
+            db = Path(t) / "s.db"
+            conn = store.open_db(db)
+            conn.execute("INSERT INTO runs VALUES ('2026-12-09','x','[]',2,1,1,'')")
+            conn.execute("INSERT INTO signals VALUES ('2026-12-09','SYN001','x','',2,2,'[]','',10)")
+            conn.commit()
+            conn.close()
+            out = StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(backtest.main(["--status", "--db", str(db), "--out", str(Path(t) / "o")]), 0)
+            self.assertIn("已收 1 個交易日。還沒有基準", out.getvalue())
+            self.assertFalse((Path(t) / "o").exists())
+
+    def test_demo_shows_the_two_missed_days(self):
+        out = StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(backtest.main(["--demo", "--status"]), 0)
+        self.assertIn("示範資料", out.getvalue())
+        self.assertIn("中間漏收 2 天", out.getvalue())
+
+
 class LoginRequired(RuntimeError):
     """名稱跟 wistock_client.LoginRequired 一樣；用來確認「要重新登入」不會被當成個別股票查詢失敗。"""
 
@@ -345,7 +446,7 @@ class EndToEnd(unittest.TestCase):
             fake = FakeWistock()
             failed = run(backtest.refresh_prices(fake, conn, "0050"))
             result = backtest.compute(conn, "0050")
-            meta = backtest.run_meta(conn, cfg(), failures=failed)
+            meta = backtest.run_meta(conn, cfg(), result, failures=failed)
             html_path = backtest.write_outputs(Path(t) / "out", result, meta)
             by = {(s["day"], s["code"]): s for s in result["signals"]}
             # 獨立重算：SYN001 在第一天的訊號，第 5 個交易日報酬
@@ -366,9 +467,10 @@ class Report(unittest.TestCase):
         conn = tiny_db({"0050": BENCH, "AAAA": {d: 10 + i for i, d in enumerate(DAYS)}}, [("2026-12-01", "AAAA", 10)])
         conn.execute("UPDATE signals SET name = ?, industry = ?", (name, name))
         conn.execute("INSERT INTO runs VALUES ('2026-12-01','x','[]',2,1,1,'')")
-        meta = backtest.run_meta(conn, cfg())
+        result = backtest.compute(conn, "0050")
+        meta = backtest.run_meta(conn, cfg(), result)
         meta.update(note=note, note_days=1, strategies=[name], bench={"code": "0050", "name": name}, failures=[f"{name}：x"])
-        return report.render(backtest.compute(conn, "0050"), meta)
+        return report.render(result, meta)
 
     def test_every_string_is_escaped(self):
         text = self.render()
@@ -390,7 +492,8 @@ class Report(unittest.TestCase):
 
     def test_one_day_and_empty_summaries_render(self):
         conn = tiny_db({"0050": BENCH}, [("2026-12-10", "AAAA", 10)])
-        text = report.render(backtest.compute(conn, "0050"), backtest.run_meta(conn, cfg()))
+        result = backtest.compute(conn, "0050")
+        text = report.render(result, backtest.run_meta(conn, cfg(), result))
         self.assertIn("尚未到期", text)
         self.assertIn("—", text)
 

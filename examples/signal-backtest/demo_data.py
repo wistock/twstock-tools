@@ -17,6 +17,7 @@ STOCKS = [(f"DEMO{i:02d}", name, industry) for i, (name, industry) in enumerate(
     ("示範寅", "建材營造"), ("示範卯", "紡織纖維"), ("示範辰", "油電燃氣"), ("示範巳", "資訊服務"),
 ], start=1)]
 DEMO_NOTE = "（示範）這些策略的資料只提供前幾名，排在後面的股票算不到命中：大戶持股變化（共 1312 檔，只取得前 20 檔）——命中數可能偏少"
+MISSED = (17, 40)  # 刻意漏收兩天，示範報告怎麼標出缺漏
 STRATEGIES = ["MajorBrkTopNContBuy", "HighWinBrokerNetBuyRank", "TopProfitBrokerNetBuyRank"]
 
 
@@ -54,6 +55,8 @@ def build():
             if i < 5:
                 continue  # 前幾天還沒開始收
             picks = rng.sample(STOCKS, rng.randint(2, 7))
+            if i in MISSED:
+                continue
             conn.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?)",
                          (day, f"{day}T23:00:00", strategies, 2, len(picks), len(picks) + rng.randint(10, 40),
                           DEMO_NOTE))
