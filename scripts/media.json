@@ -32,7 +32,7 @@
     "source": "虛構資料：python make_docs.py"
   },
   "examples/signal-backtest/docs/report-demo.png": {
-    "sha256": "ab2b81577d70d833a20ed52db8967665928685f050a26f78ac2c008ff81ebc14",
+    "sha256": "9b6a345dff53b331a508eddbd42eb52a8d5a5577990e81bd978b2107fa15aaaf",
     "source": "虛構資料：backtest.py --demo"
   }
 }

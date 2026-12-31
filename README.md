@@ -1,22 +1,31 @@
 # 台股小工具：Wistock MCP 應用範例
 
-**做台股工具，最難的從來不是畫面，是資料。**
-券商分點、大戶持股、本益比河流、月營收年增、量化選股……這些資料散在好幾個網站，要自己爬、自己清洗、自己算。
-[Wistock MCP](https://chat.wistock.ai/mcp) 把它們每天整理好、算成分數與訊號，並寫好讓 AI 看得懂的工具說明：**你的 AI 或你的程式，接上一個網址就能用。**
+**用一句中文問台股，拿到帶日期的真實盤後數據、圖表和自動化程式。**
+券商分點、大戶持股、本益比河流、月營收年增、量化選股，這些資料散在好幾個網站；[Wistock MCP](https://chat.wistock.ai/mcp) 每天整理好，你的 AI 或你的程式接上一個網址就能用。這個 repo 是一組**開源範例**，看完之後，做出你自己的。
 
-> **開始使用：[免費開通，再送 30 天進階版](https://chat.wistock.ai/invite/mcp?code=WMCP-DEV&utm_source=github&utm_medium=developer&utm_campaign=mcp-invite-2701)**｜[圖文教學](https://www.wistock.ai/mcp/?src=dev)
+![台股晴雨表示範：自選股健檢、籌碼、估值與選股（虛構資料）](apps/market-barometer/demo/demo.gif)
+
+| 我想要… | 從這裡開始 | 要登入嗎 |
+|---|---|---|
+| **先看成品** | [25 秒示範影片（有配樂）](apps/market-barometer/demo/demo.mp4)，或在自己電腦跑一份假資料報告：<br>`git clone https://github.com/wistock/twstock-tools`<br>`cd twstock-tools/examples/signal-backtest`<br>`python3 backtest.py --demo`（Windows 打 `python`） | 不用 |
+| **在 Claude 裡直接問** | 照〈[裝進 Claude](#裝進-claude不用下載程式)〉。Claude Code 一行：<br>`/plugin install tw-stock-charts --marketplace wistock/twstock-tools` | 要，免費 |
+| **寫自己的程式** | [Python 排程](examples/python-automation/README.md)、[Jupyter 筆記本](examples/jupyter-starter/README.md)、[訊號回測](examples/signal-backtest/README.md)、[AI 盤後研究員](examples/ai-researcher/README.md) | 要，免費 |
+| **開一個儀表板** | [台股晴雨表](#直接用)：自選股健檢、籌碼、估值、選股 | 要，免費 |
+
+> **[免費開通，再送 30 天進階版](https://chat.wistock.ai/invite/mcp?code=WMCP-DEV&utm_source=github&utm_medium=developer&utm_campaign=mcp-invite-2701)**｜[圖文教學](https://www.wistock.ai/mcp/?src=dev)
 > 用 Wistock 帳號登入、看完條款勾選就開通，不用綁卡；每個帳號可體驗一次，名額有限。
 
-這個 repo 是一組**開源範例**，示範這個資料源可以做出什麼。重點不是要你用這裡的工具，而是**看完之後，做出你自己的。**
+示範影片與圖片裡的股票和數值都是虛構的。覺得有用可以按 Star 收藏，之後有新範例比較好找；想要什麼範例或想投稿，看 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+**最近更新**
+
+- 訊號回測器加上「累積進度」：收了幾天、漏了哪幾天、第一筆報酬還要等多久（`python3 backtest.py --status`）
+- 新範例：[MCP 連線健檢](examples/connection-check/README.md)，一個指令找出連不上的原因
 
 > ⚠ **這是範例，不是正式產品。使用前請先看〈[免責聲明](DISCLAIMER.md)〉，下載或使用即表示同意。**
 > - 本專案是 Wistock MCP 的**開源應用範例**，公開給大家參考、使用與修改；**不是 Wistock 推出的正式產品，Wistock 不對它背書，也不負使用上的任何責任。**
 > - 畫面上的分數、燈號、選股與 AI 解說都是程式自動產生的示範，**不構成投資建議**。
 > - 範例中串接的證交所等其他公開資料，也只是參考寫法；要不要用、要不要換成其他資料來源，請自行評估風險並遵守各來源的使用條款。
-
-![demo](apps/market-barometer/demo/demo.gif)
-
-🎬 [看 25 秒示範影片（有配樂）](apps/market-barometer/demo/demo.mp4)：真實操作錄影，畫面上的股票與數值全部是虛構的示範資料；每一幕下方標出這張圖用的是哪一支 MCP 工具。
 
 ## Wistock MCP 有什麼資料
 
@@ -54,7 +63,7 @@
 
 **Claude 網頁版／桌面版**
 
-1. 打開 Claude 的 **Customize** 頁（網頁版可直接開 <https://claude.ai/customize>；桌面版從左邊選單進入，新版介面找不到時看左邊選單的 **Explore**）→ **外掛程式（Plugins）** 分頁 → 右上 **新增** → **新增市集** → **從存放庫新增**，輸入 `wistock/twstock-tools`，選「使用」後按 **同步**。
+1. 打開 Claude 的**外掛程式（Plugins）**頁：網頁版直接開 <https://claude.ai/customize/plugins>；桌面版看左邊選單的 **Plugins**，沒有的話選 **Customize** 再選 **Plugins**。按 **新增（Add）** → **新增市集（Add marketplace）**，輸入 `wistock/twstock-tools`，選「使用」後按 **同步**。
 2. 點「台股圖表分析」→ **新增**，再按 `wistock` 那一列的 **連接**。跳出「新增自訂連接器」設定視窗時不用改，往下捲按 **新增**；接著登入 Wistock；第一次使用會先出現加送的 30 天進階版（到期自動回到免費版，不會扣款），看完條款勾選、按「開始 30 天免費體驗」，再按「同意並連線」。
 3. 開新對話說「幫我做台積電 2330 的個股戰情卡」。第一次會問能不能使用 Wistock 的工具，按 **一律允許**。
 4. 打開這個市集的 **Sync automatically**，以後有新版會自動同步。
@@ -97,7 +106,7 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 ### 1. 取得程式（二選一）
 
 - **下載壓縮檔（建議）**：[**按這裡下載最新版 twstock-tools.zip**](https://github.com/wistock/twstock-tools/releases/latest/download/twstock-tools.zip)（也可到右側 **Releases** 找各版本），解壓縮到任一資料夾（路徑有中文也可以），進入 `twstock-tools/apps/market-barometer/`。
-- **用 git**：`git clone <本專案的 GitHub 網址>`；之後要更新就在資料夾裡執行 `git pull`。
+- **用 git**：`git clone https://github.com/wistock/twstock-tools`，再 `cd twstock-tools/apps/market-barometer`；之後要更新就在資料夾裡執行 `git pull`。
 
 整個資料夾都要保留（`apps/` 會用到 `packages/` 裡的共用元件），不要只拿出 `apps/market-barometer`。
 
@@ -130,7 +139,7 @@ Claude 免費版也能用：就算已經手動加過其他自訂連接器，仍�
 | 台股晴雨表 | [`apps/market-barometer`](apps/market-barometer/README.zh-TW.md) | `list_watchlist`、`stock_health`、`stock_angle`、`list_strategies`、`run_strategy` | 自選股健檢、籌碼、估值、營收、複合選股；另可選用證交所盤中報價做盤中戰情室 |
 | MCP 連線健檢 | [`examples/connection-check`](examples/connection-check/README.md) | `list_watchlist`、`stock_snapshot`、`stock_health`、`list_strategies` | 只讀不寫，逐項回報成功、未登入、沒有權限、查不到資料、逾時或其他錯誤，附資料日期與下一步；輸出終端機表格與 Markdown 報告，另有 `--demo` 虛構資料示範 |
 | Python 排程自動化 | [`examples/python-automation`](examples/python-automation/README.md) | `list_watchlist`、`stock_angle` | 每天查自選股的主力與籌碼集中度，達到條件才通知，附圖表與 CSV |
-| Python 策略訊號回測器 | [`examples/signal-backtest`](examples/signal-backtest/README.md) | `run_strategies`、`stock_price_history` | 每晚收錄當天的策略選股名單（名單只有當天，要自己累積），算訊號後 1／5／10／20 日報酬並對照 0050；輸出 CSV 可接自己的回測系統，另有 `--demo` 假資料示範報告 |
+| Python 策略訊號回測器 | [`examples/signal-backtest`](examples/signal-backtest/README.md) | `run_strategies`、`stock_price_history` | 每晚收錄當天的策略選股名單（名單只有當天，要自己累積），算訊號後 1／5／10／20 日報酬並對照 0050，並標出漏收的日子與還沒到期的筆數；輸出 CSV 可接自己的回測系統，另有 `--demo` 假資料示範報告 |
 | Python AI 盤後研究員 | [`examples/ai-researcher`](examples/ai-researcher/README.md) | `run_strategies`、`stock_health`、`stock_angle` | 每晚取多策略交集的前幾檔，查佐證數字整理成事實清單，請 AI（任何 OpenAI 相容服務或本機 Ollama）只根據清單寫三行理由與「哪個數字變了理由就不成立」；程式核對每個數字與引用，沒通過的不送；推送到 Telegram、Discord、Slack，附 `--no-llm`（不需要 AI key） |
 | Jupyter 筆記本範本 | [`examples/jupyter-starter`](examples/jupyter-starter/README.md) | `stock_price_history`、`compare_charts`、`stock_chart`、`stock_table`、`rank_stocks`、`run_strategies`、`stock_health` | 資料轉 pandas DataFrame 的小模組（非同步加同步版），加一本 5 段分析的筆記本，圖標資料來源與日期；找不到中文字型時圖改英文 |
 | 新工具範本 | [`templates/basic`](templates/basic) | `stock_health` | 能登入、能查個股健檢的最小網頁，複製一份就能改成你的工具 |

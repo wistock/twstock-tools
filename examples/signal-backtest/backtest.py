@@ -2,6 +2,7 @@
 
     python backtest.py                 補抓價格、算報酬、輸出到 out/
     python backtest.py --offline       不連線，只用資料庫裡已有的價格
+    python backtest.py --status        不連線，只印累積進度：收了幾天、漏了哪幾天、各持有天數還要等多久
     python backtest.py --demo          不登入，用內建假資料產生示範報告（out/demo/）
 
 報酬 = 第 N 個交易日收盤 / 進場價 − 1；進場價是訊號當天的收盤。資料要到晚上才出來，實際最快隔天才買得到，
@@ -91,6 +92,46 @@ def summarize(signals, horizons):
     return out
 
 
+def progress(conn, result, bench_code):
+    """累積進度：收了幾天、漏收哪幾天、各持有天數到期幾筆、第一筆還要等幾個交易日。
+
+    漏收＝第一次與最後一次收錄之間，基準有交易、但沒有收錄的日子；名單過了就查不到，補不回來。
+    日曆只涵蓋資料庫裡有的基準價格，更早的日子無從判斷，不猜。
+    """
+    cal = calendar(conn, bench_code)[0]
+    days = [d for (d,) in conn.execute("SELECT day FROM runs ORDER BY day")]
+    have = set(days)
+    first_signal = min((s["day"] for s in result["signals"]), default=None)
+    passed = sum(1 for d in cal if first_signal is not None and d > first_signal)
+    return {
+        "days": len(days), "first": days[0] if days else None, "last": days[-1] if days else None,
+        "missed": [d for d in cal if days and days[0] < d < days[-1] and d not in have],
+        "behind": [d for d in cal if days and d > days[-1]],
+        "stale": cal[-1] if days and cal[-1] < days[-1] else None,  # 價格比收錄舊：之後的漏收還看不出來，不能說沒有漏
+        "horizons": {h: {"done": s["n"], "total": s["n"] + s["pending"] + s["nodata"], "nodata": s["nodata"],
+                         "wait": max(0, h - passed) if first_signal else None} for h, s in result["summary"].items()},
+    }
+
+
+QUIET_DAYS = 4  # 超過一個週末還沒有新的收錄就提醒
+
+
+def status_text(p, today=None):
+    if not p["days"]:
+        return "還沒有收錄任何一天"
+    lines = [f"已收 {p['days']} 個交易日（{p['first']} 至 {p['last']}）",
+             f"中間漏收 {len(p['missed'])} 天" + (f"：{report.day_list(p['missed'])}（名單過了就查不到，補不回來）" if p["missed"] else "")]
+    if p["behind"]:
+        lines.append(f"最近 {len(p['behind'])} 個交易日還沒收：{report.day_list(p['behind'])}，請確認排程有在跑")
+    if p["stale"]:
+        lines.append(f"基準價格只到 {p['stale']}，之後有沒有漏收還看不出來，請先跑一次 python backtest.py")
+    quiet = (today - datetime.date.fromisoformat(p["last"])).days if today else 0
+    if quiet > QUIET_DAYS:
+        lines.append(f"最後一次收錄是 {quiet} 天前。不是連假的話，請確認排程有在跑")
+    lines += [f"持有 {h:>2} 日：{report.horizon_text(x)}" for h, x in p["horizons"].items()]
+    return "\n".join(lines)
+
+
 def write_csv(path, signals, horizons=HORIZONS):
     """signals.csv：一列一個訊號。報酬是百分比，空白＝尚未到期或缺價格。可直接餵給別的回測系統。"""
     fmt = lambda v: "" if v is None else f"{v:.2f}"
@@ -138,13 +179,23 @@ def write_outputs(out, result, meta):
     return out / "report.html"
 
 
-def run_meta(conn, cfg, demo=False, failures=()):
+def show_status(conn, cfg, today=None):
+    code = cfg["benchmark"]["code"]
+    if not conn.execute("SELECT 1 FROM prices WHERE code = ?", (code,)).fetchone():
+        days = conn.execute("SELECT COUNT(*) FROM runs").fetchone()[0]
+        print(f"已收 {days} 個交易日。還沒有基準 {code} 的價格，先跑一次 python backtest.py 才能算漏收與到期")
+        return 0
+    print(status_text(progress(conn, compute(conn, code), code), today))
+    return 0
+
+
+def run_meta(conn, cfg, result, demo=False, failures=()):
     runs = conn.execute("SELECT day, strategies_json, min_hits, matched, candidates, incomplete_note FROM runs ORDER BY day").fetchall()
     notes = [r[5] for r in runs if r[5]]
     return {"demo": demo, "bench": cfg["benchmark"], "days": [r[0] for r in runs],
             "per_day": [(r[0], r[3]) for r in runs], "strategies": json.loads(runs[-1][1]) if runs else cfg["strategies"],
             "min_hits": runs[-1][2] if runs else cfg["min_hits"], "note": notes[-1] if notes else "",
-            "note_days": len(notes), "failures": list(failures)}
+            "note_days": len(notes), "progress": progress(conn, result, cfg["benchmark"]["code"]), "failures": list(failures)}
 
 
 async def amain(argv):
@@ -154,13 +205,17 @@ async def amain(argv):
     ap.add_argument("--out", help="輸出資料夾（預設 out；--demo 時是 out/demo）")
     ap.add_argument("--offline", action="store_true", help="不連線，只用資料庫裡已有的價格")
     ap.add_argument("--demo", action="store_true", help="用內建假資料產生示範報告，不需要登入")
+    ap.add_argument("--status", action="store_true", help="不連線，只印累積進度，不產生報告")
     args = ap.parse_args(argv)
     if args.demo:
         import demo_data
         conn, cfg = demo_data.build()
         try:
+            if args.status:
+                print("示範資料（假資料）")
+                return show_status(conn, cfg)
             result = compute(conn, cfg["benchmark"]["code"])
-            path = write_outputs(args.out or "out/demo", result, run_meta(conn, cfg, demo=True))
+            path = write_outputs(args.out or "out/demo", result, run_meta(conn, cfg, result, demo=True))
         finally:
             conn.close()
         print(f"示範報告（假資料）：{path}")
@@ -173,6 +228,11 @@ async def amain(argv):
     conn = store.open_db(args.db or cfg["db"])
     failed = []
     try:
+        if args.status:
+            if not conn.execute("SELECT 1 FROM runs").fetchone():
+                print("還沒有收錄任何一天。請先跑 collect.py（每天一次，名單過了就查不到）", file=sys.stderr)
+                return 1
+            return show_status(conn, cfg, datetime.date.today())
         if not conn.execute("SELECT 1 FROM signals").fetchone():
             print("資料庫裡還沒有任何訊號。請先跑 collect.py（每天一次，名單過了就查不到）；想先看成品可加 --demo", file=sys.stderr)
             return 1
@@ -180,7 +240,7 @@ async def amain(argv):
             async with store.open_client() as call:
                 failed = await refresh_prices(call, conn, cfg["benchmark"]["code"])
         result = compute(conn, cfg["benchmark"]["code"])
-        path = write_outputs(args.out or "out", result, run_meta(conn, cfg, failures=failed))
+        path = write_outputs(args.out or "out", result, run_meta(conn, cfg, result, failures=failed))
     except (store.QueryError, RuntimeError) as e:
         if store.is_login_error(e):
             raise
@@ -198,7 +258,7 @@ async def amain(argv):
 
 
 def main(argv):
-    if "--demo" in argv or "--offline" in argv:
+    if {"--demo", "--offline", "--status"} & set(argv):
         return asyncio.run(amain(argv))  # 不連線，不需要安裝 mcp
     return store.run(amain(argv))
 
